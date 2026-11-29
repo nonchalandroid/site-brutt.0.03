@@ -42,6 +42,7 @@ function mockClient() {
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(10000);
+    await page.clock.install({ time: new Date('2026-11-19T15:00:00Z') });
     const errors = [], requests = []; let mode = 'ok';
     page.on('pageerror', e => errors.push(e.message));
     await page.route('https://**/*', route => route.abort());
@@ -54,6 +55,22 @@ function mockClient() {
     });
     await page.goto(`http://127.0.0.1:${server.address().port}/admin/#/financeiro`);
     await page.waitForFunction(() => document.querySelector('.eq-term')?.cfoContext);
+    for (const [year, month, days] of [[2026, 1, 31], [2026, 2, 28], [2028, 2, 29], [2026, 11, 30]]) {
+      await page.evaluate(async ({ year, month }) => { window.__realSpAgora ||= spAgora; spAgora = () => ({ ...window.__realSpAgora(), ano: year, mes: month - 1, dia: 1 }); await renderFinanceiro(); }, { year, month });
+      const label = await page.locator('.lc-eq small').innerText();
+      assert(label.includes(`${days} dias no mês`) && label.includes('aberto todos os dias'));
+      assert(label.includes(Math.round(7500 / days).toLocaleString('pt-BR')), 'meta diária usa os dias reais do mês');
+    }
+    await page.evaluate(async () => { spAgora = window.__realSpAgora; await renderFinanceiro(); });
+    const week = await page.evaluate(() => {
+      const saved = FIN_DIAS;
+      FIN_DIAS = Array.from({ length: 91 }, (_, i) => { const date = new Date(Date.UTC(2026, 7, i + 1)), weekday = date.getUTCDay(); return { dia: date.toISOString().slice(0, 10), faturamento: weekday === 1 ? 0 : weekday === 6 ? 200 : 100, lucro_bruto: 0 }; });
+      const weights = pesoSemana(), mondayHistory = FIN_DIAS.filter(r => new Date(r.dia).getUTCDay() === 1).map(r => r.faturamento);
+      FIN_DIAS = saved; return { weights, mondayHistory };
+    });
+    assert(week.weights[1] > 0 && week.weights[6] > week.weights[2]);
+    assert(Math.abs(week.weights.reduce((a, b) => a + b, 0) - 7) < .000001);
+    assert(week.mondayHistory.every(value => value === 0), 'histórico das segundas permanece intacto');
     const before = await page.locator('#lcGraf .eq-term').evaluate(e => e.cfoContext);
     assert.equal(before.financialContext.faturamentoAtual, 1000.25);
     assert.equal(before.financialContext.custosFixos, 2500);

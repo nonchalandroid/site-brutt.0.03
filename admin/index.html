@@ -5468,6 +5468,7 @@ function desenhaLucro(fin, mg, erro){
   const cmv = bruto == null ? null : fat - bruto, liquido = bruto == null ? null : bruto - fixos - dia;
   const m = fat > 0 && bruto != null ? bruto / fat : m0;   /* margem efetiva (a digitada, se houver): é ela que move o ponto de equilíbrio */
   const equilibrio = m ? (fixos + dia) / m : null;
+  const calendario = spAgora(), diasOperacao = new Date(Date.UTC(calendario.ano, calendario.mes + 1, 0)).getUTCDate();
   const campo = v => (v == null || !Number.isFinite(v) ? "" : String(Number(v).toFixed(2)).replace(".", ","));
   const origemCmv = cmvMan != null ? "digitado" : brutoMan != null ? "pelo lucro bruto digitado" : m0 == null ? "" : `automático: ${pctBR(100 - m0 * 100)} do faturamento`;
   const origemBruto = brutoMan != null ? "digitado" : cmvMan != null ? "pelo custo digitado" : m0 == null ? "" : "automático: " + nomeM0;
@@ -5485,7 +5486,7 @@ function desenhaLucro(fin, mg, erro){
         <span class="lc-rot">Lucro líquido estimado</span>
         <b class="lc-v" data-odo="liq">${!fat ? "—" : liquido == null ? "—" : brlM(liquido)}</b>
         <span class="lc-d">${!fat ? "Digite o faturamento do mês para ver o lucro." : fat && liquido != null ? `${pctBR(liquido / fat * 100)} do faturamento` : ""}</span>
-        ${equilibrio ? `<div class="lc-eq"><span>Ponto de equilíbrio</span><b data-odo="eq">${brl0(equilibrio)}/mês</b><small>≈ ${brl0(equilibrio / 26)} por dia (26 dias) só para pagar os custos</small></div>` : ""}
+        ${equilibrio ? `<div class="lc-eq"><span>Ponto de equilíbrio</span><b data-odo="eq">${brl0(equilibrio)}/mês</b><small>≈ ${brl0(equilibrio / diasOperacao)} por dia (${diasOperacao} dias no mês · aberto todos os dias) só para pagar os custos</small></div>` : ""}
       </div>
     </div>
     <div class="lc-graf" id="lcGraf"></div>
@@ -5589,13 +5590,15 @@ function curvaSuave(P){
   return d;
 }
 /* peso de cada dia da semana nas vendas (dom..sáb), dos últimos 91 dias de vendas_dia; média dos 7 = 1.
-   A projeção do mês segue esse movimento (fim de semana vende mais) em vez de uma reta. Sem dados: tudo 1. */
+   Todos os dias são operacionais. Dia sem histórico positivo usa a média dos demais como hipótese; vendas passadas não mudam. */
 function pesoSemana(){
   const S = serieDias().slice(-91), soma = [0,0,0,0,0,0,0], n = [0,0,0,0,0,0,0];
   if(S.length < 28) return [1,1,1,1,1,1,1];
   S.forEach(d => { const w = new Date(d.t).getUTCDay(); soma[w] += d.fat; n[w]++; });
-  const med = soma.map((v, i) => n[i] ? v / n[i] : 0), m = med.reduce((a, b) => a + b, 0) / 7;
-  return m > 0 ? med.map(v => v / m) : [1,1,1,1,1,1,1];
+  const med = soma.map((v, i) => n[i] ? v / n[i] : 0), positivas = med.filter(v => v > 0);
+  if(!positivas.length) return [1,1,1,1,1,1,1];
+  const base = positivas.reduce((a, b) => a + b, 0) / positivas.length, pesos = med.map(v => v > 0 ? v : base), media = pesos.reduce((a, b) => a + b, 0) / 7;
+  return pesos.map(v => v / media);
 }
 function graficoEquilibrio(o){
   const box = $("#lcGraf"); if(!box) return;
@@ -5627,7 +5630,7 @@ function graficoEquilibrio(o){
   const maxSim = Math.max(ritmoBase, ritmoMin) * 2.2, passoSim = maxSim > 2000 ? 50 : 10;
   box.innerHTML = `<div class="eq-h"><h4>Ponto de equilíbrio · ${esc(mesNome)} de ${ano}</h4>
       <p class="eq-exp">É quanto a loja precisa <b>vender no mês para não ter prejuízo</b>: com margem de ${pctBR(o.margem || 0)}, cada R$ 100 vendidos deixam ${brlM(o.margem || 0)} de lucro bruto, e esse lucro tem que pagar os custos do mês (${brl0(o.custo)}). Isso acontece quando as vendas chegam a <b>${brl0(o.equilibrio)}</b>. Vendeu menos, fecha no prejuízo; tudo que passar disso é lucro.</p>
-      ${real ? `<p class="eq-exp">Linha cheia = <b>vendas reais</b> do Nex até ${dataC(L)}; tracejada = projeção no ritmo de ${brl0(ritmoBase)}/dia${temFat ? " (faturamento digitado ÷ dias do mês)" : " (média real do mês)"}, seguindo o movimento de cada dia da semana dos últimos 3 meses.</p>` : ""}</div>
+      ${real ? `<p class="eq-exp">Linha cheia = <b>vendas reais</b> do Nex até ${dataC(L)}; tracejada = projeção no ritmo de ${brl0(ritmoBase)}/dia${temFat ? " (faturamento digitado ÷ dias do mês)" : " (média real do mês)"}, usando o movimento dos últimos 3 meses. A loja abre todos os dias; dias da semana sem histórico positivo usam peso médio como hipótese.</p>` : ""}</div>
     <div class="eq-term">
       <div class="eq-relogio"><i aria-hidden="true"></i><span class="eq-rel-t"></span><small>horário de Brasília</small></div>
       <div class="eq-top">
