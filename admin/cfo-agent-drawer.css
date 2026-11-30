@@ -133,3 +133,15 @@
 @media(max-width:540px){.cfo-agent-drawer{border-radius:0}.cfo-agent-header{padding:16px;gap:6px}.cfo-agent-header h2{font-size:20px}.cfo-agent-identity>span{font-size:11px}.cfo-agent-drawer .cfo-agent-reset{padding:7px;font-size:11px}.cfo-agent-tabs{padding:0 16px}.cfo-agent-context{padding:0 16px}.cfo-agent-quick{padding:10px 16px;gap:6px}.cfo-agent-quick button{font-size:11px;padding:8px;min-height:44px}.cfo-agent-log{padding:10px 16px 16px}.cfo-agent-status{padding:0 16px 6px;font-size:11px}.cfo-agent-form{padding:6px 16px 12px;gap:6px}.cfo-agent-form .cfo-agent-send{font-size:12px;max-width:76px;padding:8px}.cfo-agent-disclaimer{padding-left:16px;padding-right:16px}.cfo-agent-panel-contas{padding:18px 16px}.cfo-agent-empty{min-height:150px}.cfo-agent-empty h3{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.cfo-agent-drawer[open]{animation:none}}
 @media(max-height:600px){.cfo-agent-header{padding:8px 16px}.cfo-agent-identity>span{display:none}.cfo-agent-tabs button{min-height:36px;padding:6px 0}.cfo-agent-context{max-height:64px}.cfo-agent-suggestions .cfo-agent-quick{max-height:80px;overflow:auto;padding-top:8px;padding-bottom:8px}.cfo-agent-log{padding-top:6px;padding-bottom:6px}.cfo-agent-form textarea{height:56px;min-height:56px;max-height:72px}.cfo-agent-form{padding-top:4px;padding-bottom:8px}.cfo-agent-disclaimer{padding-top:6px;padding-bottom:max(6px,env(safe-area-inset-bottom));font-size:10px}}
+.cfo-agent-assistant .cfo-agent-message-body{overflow-wrap:anywhere;font-size:15px;line-height:1.65}
+.cfo-agent-message-body h3{padding-bottom:5px;border-bottom:1px solid var(--cfo-line)}
+.cfo-agent-message-body .cfo-agent-callout{padding:10px 12px;background:#31271c;border-radius:0 8px 8px 0;color:#f5dfb9}
+.cfo-finance-chart{margin:16px 0 0;padding:12px;border:1px solid var(--cfo-line);border-radius:10px;background:#191614}
+.cfo-finance-chart figcaption{font-weight:700;color:#f6e7ce;margin-bottom:10px}
+.cfo-finance-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;margin-top:9px;font-size:12px;color:#e6d6bd}
+.cfo-finance-row strong{font-variant-numeric:tabular-nums}
+.cfo-finance-track{grid-column:1/-1;height:7px;border-radius:4px;background:#362e28;overflow:hidden}
+.cfo-finance-track span{display:block;height:100%;border-radius:inherit;background:#70d7b5}
+.cfo-finance-track .is-target{background:#edb65a}
+.cfo-finance-track .is-projected{background:#aaa3ff}
+.cfo-finance-track .is-negative{background:#ff8899}
