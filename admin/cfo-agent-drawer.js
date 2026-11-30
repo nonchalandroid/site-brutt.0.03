@@ -63,16 +63,16 @@ export class CfoAgentDrawer {
         this.billWatch.observe(root, { childList: true, subtree: true });
       }
       const now = Date.parse(today());
-      const due = rows.filter(b => b.status === 'aberto' && Date.parse(b.dataVencimento) <= now + 2 * 86400000).sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento));
+      const due = rows.filter(b => b.status === 'aberto' && Date.parse(b.dataVencimento) <= now + 86400000).sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento));
       if (!due.length) return;
       const signature = JSON.stringify([today(), due.map(b => [b.id, b.dataVencimento, b.valor, b.fornecedor])]);
-      const dismissKey = key + ':aviso-2dias';
+      const dismissKey = key + ':aviso-1dia';
       if (localStorage.getItem(dismissKey) === signature) return;
       ensureStyles();
       const alert = element('section', 'cfo-agent-bill-alert'); alert.setAttribute('role', 'status'); alert.setAttribute('aria-label', 'Aviso de vencimento de boletos');
-      alert.append(element('strong', '', `${due.length} boleto${due.length === 1 ? '' : 's'}: vencidos ou vencendo em até 2 dias • ${money(due.reduce((sum, b) => sum + b.valor, 0))}`));
+      alert.append(element('strong', '', `${due.length} boleto${due.length === 1 ? '' : 's'}: em aberto com vencimento até amanhã • ${money(due.reduce((sum, b) => sum + b.valor, 0))}`));
       const list = element('ul', '');
-      for (const b of due) list.append(element('li', '', `${b.fornecedor} • ${money(b.valor)} • ${b.dataVencimento.split('-').reverse().join('/')} (${b.dataVencimento < today() ? 'vencido' : b.dataVencimento === today() ? 'vence hoje' : 'próximo do vencimento'})`));
+      for (const b of due) list.append(element('li', '', `${b.fornecedor} • ${money(b.valor)} • ${b.dataVencimento.split('-').reverse().join('/')} (${b.dataVencimento < today() ? 'vencido' : b.dataVencimento === today() ? 'vence hoje' : 'vence amanhã'})`));
       alert.append(list);
       const view = element('button', '', 'Ver boletos'); view.type = 'button'; view.onclick = () => { this.open(options); this.instance.selectView('contas'); this.instance.boletosBlock.open = true; };
       const dismiss = element('button', '', 'Dispensar por hoje'); dismiss.type = 'button'; dismiss.onclick = () => { try { localStorage.setItem(dismissKey, signature); alert.remove(); } catch { dismiss.textContent = 'Não foi possível salvar a dispensa'; } };

@@ -130,7 +130,7 @@ function mockClient() {
     await page.waitForFunction(previous => document.querySelector('.eq-term').cfoContext.financialContext.ritmoDiarioSimulado !== previous, before.financialContext.ritmoDiarioSimulado);
     assert.equal(await page.locator('.cfo-chart-bill').count(), 4, 'agenda preservada ao mudar simulador');
     await page.evaluate(({ rows, day }) => {
-      const key = Object.keys(localStorage).find(k => k.startsWith('brutt:cfo-boletos:v1:') && !k.endsWith(':aviso-2dias'));
+      const key = Object.keys(localStorage).find(k => k.startsWith('brutt:cfo-boletos:v1:') && !k.endsWith(':aviso-1dia'));
       localStorage.setItem(key, JSON.stringify([...rows, { id: 'legacy-paid', fornecedor: 'Pago antigo', dataCompra: day, dataVencimento: day, valor: 5, status: 'pago' }, { id: 'outside-month', fornecedor: 'Outro mês', dataCompra: day, dataVencimento: '2027-01-31', valor: 7, status: 'aberto' }]));
       window.dispatchEvent(new StorageEvent('storage', { key }));
     }, { rows: stored, day: today });
@@ -138,7 +138,7 @@ function mockClient() {
     assert((await page.locator('.cfo-chart-bills').innerText()).includes('Data de pagamento não registrada'));
     await page.getByLabel('Período da agenda de boletos').selectOption('todos');
     assert.equal(await page.locator('.cfo-chart-bill').count(), 6);
-    await page.evaluate(rows => { const key = Object.keys(localStorage).find(k => k.startsWith('brutt:cfo-boletos:v1:') && !k.endsWith(':aviso-2dias')); localStorage.setItem(key, JSON.stringify(rows)); window.dispatchEvent(new StorageEvent('storage', { key })); }, stored);
+    await page.evaluate(rows => { const key = Object.keys(localStorage).find(k => k.startsWith('brutt:cfo-boletos:v1:') && !k.endsWith(':aviso-1dia')); localStorage.setItem(key, JSON.stringify(rows)); window.dispatchEvent(new StorageEvent('storage', { key })); }, stored);
     await page.waitForFunction(() => document.querySelectorAll('.cfo-chart-bill').length === 4);
     await page.getByLabel('Período da agenda de boletos').selectOption('mes');
     await page.getByRole('button', { name: 'Mês anterior', exact: true }).click();
@@ -220,31 +220,31 @@ function mockClient() {
     for (const width of [360, 390, 430]) { await page.setViewportSize({ width, height: 850 }); assert.equal(await page.locator('.cfo-agent-drawer').evaluate(el => el.scrollWidth > el.clientWidth), false); }
     await page.locator('.cfo-agent-close').click();
     await page.evaluate(({ two, three, purchase }) => {
-      const key = Object.keys(localStorage).find(k => k.startsWith('brutt:cfo-boletos:v1:') && !k.endsWith(':aviso-2dias'));
+      const key = Object.keys(localStorage).find(k => k.startsWith('brutt:cfo-boletos:v1:') && !k.endsWith(':aviso-1dia'));
       const bills = JSON.parse(localStorage.getItem(key));
-      bills.push({ id: 'two-days', fornecedor: 'Em dois dias', dataCompra: purchase, dataVencimento: two, valor: 50, status: 'aberto' }, { id: 'three-days', fornecedor: 'Em três dias', dataCompra: purchase, dataVencimento: three, valor: 70, status: 'aberto' });
+      bills.push({ id: 'two-days', fornecedor: 'Amanhã', dataCompra: purchase, dataVencimento: two, valor: 50, status: 'aberto' }, { id: 'three-days', fornecedor: 'Em dois dias', dataCompra: purchase, dataVencimento: three, valor: 70, status: 'aberto' });
       localStorage.setItem(key, JSON.stringify(bills));
-    }, { two: date(2), three: date(3), purchase: date(-10) });
+    }, { two: date(1), three: date(2), purchase: date(-10) });
     await page.reload();
     await page.locator('.cfo-agent-bill-alert').waitFor();
     const notice = await page.locator('.cfo-agent-bill-alert').innerText();
-    assert(notice.includes('Em dois dias') && notice.includes('Vencido'));
-    assert(!notice.includes('Em três dias') && !notice.includes('Distante') && !notice.includes('Hoje'));
+    assert(notice.includes('Amanhã') && notice.includes('Vencido'));
+    assert(!notice.includes('Em dois dias') && !notice.includes('Distante') && !notice.includes('Hoje'));
     assert.equal(await page.locator('.cfo-agent-bill-alert li').count(), 2);
     assert(notice.includes('60,00'));
     for (const width of [360, 390, 430]) { await page.setViewportSize({ width, height: 850 }); assert.equal(await page.locator('.cfo-agent-bill-alert').evaluate(el => el.scrollWidth > el.clientWidth), false); }
     await page.getByRole('button', { name: 'Dispensar por hoje' }).click();
     await page.reload(); await page.locator('#eqSim').waitFor();
-    await page.evaluate(async () => { const { CfoAgentDrawer } = await import('/admin/cfo-agent-drawer.js?v=20261130c'); await CfoAgentDrawer.notify(CfoAgentDrawer.alertOptions); });
+    await page.evaluate(async () => { const { CfoAgentDrawer } = await import('/admin/cfo-agent-drawer.js?v=20261130d'); await CfoAgentDrawer.notify(CfoAgentDrawer.alertOptions); });
     assert.equal(await page.locator('.cfo-agent-bill-alert').count(), 0);
     await page.evaluate(() => {
-      const key = Object.keys(localStorage).find(k => k.endsWith(':aviso-2dias'));
+      const key = Object.keys(localStorage).find(k => k.endsWith(':aviso-1dia'));
       localStorage.removeItem(key); window.dispatchEvent(new Event('focus'));
     });
     await page.locator('.cfo-agent-bill-alert').waitFor();
     await page.getByRole('button', { name: 'Ver boletos', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.cfo-agent-boletos').open);
-    await page.getByRole('button', { name: 'Marcar Pago: Em dois dias', exact: true }).click();
+    await page.getByRole('button', { name: 'Marcar Pago: Amanhã', exact: true }).click();
     await page.waitForFunction(() => document.querySelectorAll('.cfo-agent-bill-alert li').length === 1);
     await page.getByRole('button', { name: 'Nova conversa', exact: true }).click();
     assert.equal(await page.locator('.cfo-agent-message').count(), 0);
