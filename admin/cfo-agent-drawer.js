@@ -36,9 +36,26 @@ export function renderFinancialAnswer(target, text) {
     else { const paragraph = element('p', line.startsWith('> ') ? 'cfo-agent-callout' : ''); inlineText(paragraph, line.replace(/^>\s?/, '')); target.append(paragraph); list = null; }
   }
 }
+function appendFinanceChart(target, title, rows) {
+  const values = rows.filter(([, value]) => Number.isFinite(value));
+  if (!values.length) return;
+  const chart = element('figure', 'cfo-finance-chart');
+  chart.append(element('figcaption', '', title));
+  const scale = Math.max(1, ...values.map(([, value]) => Math.abs(value)));
+  for (const [label, value, tone] of values) {
+    const row = element('div', 'cfo-finance-row');
+    row.append(element('span', '', label), element('strong', '', money(value)));
+    const track = element('div', 'cfo-finance-track');
+    track.setAttribute('aria-hidden', 'true');
+    const bar = element('span', value < 0 ? 'is-negative' : tone);
+    bar.style.width = (100 * Math.abs(value) / scale) + '%';
+    track.append(bar); row.append(track); chart.append(row);
+  }
+  target.append(chart);
+}
 function ensureStyles() {
   if (document.querySelector('link[data-cfo-styles]')) return;
-  const css = element('link', ''); css.rel = 'stylesheet'; css.dataset.cfoStyles = ''; css.href = new URL('./cfo-agent-drawer.css?v=20261119e', import.meta.url).href; document.head.append(css);
+  const css = element('link', ''); css.rel = 'stylesheet'; css.dataset.cfoStyles = ''; css.href = new URL('./cfo-agent-drawer.css?v=20261130f', import.meta.url).href; document.head.append(css);
 }
 
 export class CfoAgentDrawer {
@@ -325,11 +342,25 @@ export class CfoAgentDrawer {
     list.append(element('dt', '', 'Outros custos do mês'), element('dd', '', money(meta.outrosCustos)));
     this.metrics.append(list); return snapshot;
   }
-  bubble(role, text) {
+  bubble(role, text, snapshot, estimate) {
     this.empty?.remove(); const item = element('article', `cfo-agent-message cfo-agent-${role}`);
     const meta = element('div', 'cfo-agent-message-meta', role === 'assistant' ? 'Parecer financeiro' : 'Você');
     const time = element('time', '', new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date())); time.dateTime = new Date().toISOString(); meta.append(time);
-    const content = element('div', 'cfo-agent-message-body'); if (role === 'assistant') renderFinancialAnswer(content, text); else content.textContent = text;
+    const content = element('div', 'cfo-agent-message-body'); if (role === 'assistant') {
+      renderFinancialAnswer(content, text);
+      const indicators = snapshot?.financialContext;
+      if (indicators) appendFinanceChart(content, 'Vendas e ponto de equilíbrio', [
+        ['Vendas importadas', indicators.faturamentoAtual, 'is-actual'],
+        ['Ponto de equilíbrio', indicators.pontoEquilibrio, 'is-target'],
+        ['Fechamento projetado', indicators.faturamentoProjetado, 'is-projected']
+      ]);
+      if (estimate?.saldoRealCaixaHoje != null) appendFinanceChart(content, 'Caixa e compromissos', [
+        ['Saldo informado', estimate.saldoRealCaixaHoje, 'is-actual'],
+        ['Boletos vencidos e próximos 10 dias', estimate.boletosProximos10Dias, 'is-target'],
+        ['Caixa após boletos', estimate.folgaFinanceiraCondicionada, 'is-actual'],
+        ['Caixa após a despesa simulada', estimate.simulacaoDespesa?.folgaAposDespesa, 'is-projected']
+      ]);
+    } else content.textContent = text;
     item.append(meta, content); this.log.append(item); this.log.scrollTop = this.log.scrollHeight; return item;
   }
   async send() {
@@ -352,12 +383,13 @@ export class CfoAgentDrawer {
       if (!this.loadBoletos()) throw new Error('Não foi possível conferir os boletos salvos. A consulta foi interrompida para não ignorar compromissos.');
       const boletosAbertos = this.boletos.filter(b => b.status === 'aberto').sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento));
       await mountCash(this.options);
-      const contextoCaixa = this.cashContext(); financialEstimate(contextoCaixa, boletosAbertos, today());
+      const contextoCaixa = this.cashContext();
+      const estimate = financialEstimate(contextoCaixa, boletosAbertos, today());
       const response = await fetch(this.options.url + '/functions/v1/cfo-agent', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: this.options.key, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ messages, financialContext: snapshot ? { ...snapshot.financialContext, boletosAbertos, ...contextoCaixa } : undefined, contextoCaixa: snapshot ? undefined : contextoCaixa, boletosAbertos: snapshot ? undefined : boletosAbertos, meta: snapshot?.meta }), signal: controller.signal });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.answer !== 'string' || !data.answer.trim()) throw new Error(data.error || 'O assistente está indisponível. Tente novamente.');
       if (controller.signal.aborted) throw new DOMException('Cancelado', 'AbortError');
-      this.bubble('assistant', data.answer);
+      this.bubble('assistant', data.answer, snapshot, estimate);
       this.messages = [...messages, { role: 'assistant', content: data.answer.slice(0, 2000) }].slice(-10);
       if (this.input.value.trim() === question) this.input.value = '';
       this.status.textContent = 'Análise consultiva. Confira os dados antes de decidir.';
