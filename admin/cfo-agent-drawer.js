@@ -1,5 +1,6 @@
 import { financialEstimate, parseAmount } from './cfo-financial.js';
 import { mountMonthNavigation } from './cfo-month-chart.js';
+import { mountCash, currentCash } from './financeiro-caixa.js';
 const QUESTIONS = ['Quanto falta para atingir o ponto de equilíbrio?', 'Como está o ritmo para fechar o mês?', 'Simular uma despesa com vencimento em 30 dias', 'Analisar impacto dos boletos próximos', 'Qual nossa folga financeira condicionada hoje?', 'Simular compromisso de despesa em 15/30 dias'];
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -48,6 +49,7 @@ export class CfoAgentDrawer {
     try {
       const { data: { session } } = await options.client.auth.getSession();
       if (!options.anchor.isConnected || !session?.user?.id) return;
+      await mountCash(options);
       const key = 'brutt:cfo-boletos:v1:' + options.url + ':' + session.user.id;
       const rows = JSON.parse(localStorage.getItem(key) || '[]');
       const container = options.anchor.closest('.pg'), previous = container.querySelector('.cfo-agent-bill-alert');
@@ -57,7 +59,7 @@ export class CfoAgentDrawer {
       const root = container.querySelector('#ovLucro');
       if (root && this.billWatchRoot !== root) {
         this.billWatch?.disconnect(); this.billWatchRoot = root;
-        this.billWatch = new MutationObserver(records => { if (!options.anchor.isConnected) { this.billWatch.disconnect(); return; } if (records.some(r => !r.target.closest?.('.cfo-chart-bills'))) this.renderChartBills(); });
+        this.billWatch = new MutationObserver(records => { if (!options.anchor.isConnected) { this.billWatch.disconnect(); return; } if (records.some(r => !r.target.closest?.('.cfo-chart-bills, .financeiro-caixa'))) this.renderChartBills(); });
         this.billWatch.observe(root, { childList: true, subtree: true });
       }
       const now = Date.parse(today());
@@ -82,6 +84,7 @@ export class CfoAgentDrawer {
     const { options, rows } = data, term = options.anchor.closest('.pg').querySelector('#lcGraf .eq-term'); if (!term) return;
     if (!term._cfoMonthBound) { term._cfoMonthBound = true; term.addEventListener('cfo-month-change', () => this.renderChartBills()); }
     mountMonthNavigation(term, term.cfoMonthData);
+    mountCash(options, rows);
     const period = term.dataset.cfoPeriod || term.cfoContext?.meta.periodo || today().slice(0, 7);
     let panel = term.querySelector('.cfo-chart-bills');
     const mode = panel?.dataset.mode || 'mes', signature = JSON.stringify([period, today(), rows, mode]);
@@ -193,10 +196,10 @@ export class CfoAgentDrawer {
     this.simulationSubmit = element('button', '', 'Analisar cenário com CFO'); this.simulationSubmit.type = 'submit';
     form.append(cashLabel, amountLabel, termLabel, this.financialPreview, this.simulationSubmit);
     form.onsubmit = event => { event.preventDefault(); if (this.controller) return; try { const inputs = this.cashContext(); if (!inputs.simulacaoDespesa) return; const estimate = financialEstimate(inputs, this.boletos, today()); this.selectView('analise'); this.input.value = `Analise o compromisso adicional de ${money(inputs.simulacaoDespesa.valor)}, prazo ${inputs.simulacaoDespesa.prazoDias} dias corridos, com vencimento em ${estimate.simulacaoDespesa.dataVencimento}. Considere a estimativa condicionada, os boletos cadastrados e as informações ausentes, sem autorizar despesas.`; this.send(); } catch (error) { this.financialPreview.textContent = error.message; } };
-    this.simulator.append(form, element('p', 'cfo-agent-note', 'Saldo manual, usado apenas nesta sessão. A folga considera boletos vencidos e dos próximos 10 dias. A simulação reserva os boletos até o maior prazo entre 10 dias e o vencimento, e desconta a despesa adicional. Não inclui recebimentos futuros, folha, impostos ou outras contas que não estejam na lista; não garante capacidade de pagamento. Dias corridos, sem ajuste bancário de feriados ou fins de semana.'));
+    this.simulator.append(form, element('p', 'cfo-agent-note', 'Se este campo ficar vazio, usa o total de InfinitePay, Mercado Pago e dinheiro salvo hoje no Financeiro. Um valor digitado aqui substitui esse total apenas nesta sessão. A folga considera boletos vencidos e dos próximos 10 dias. A simulação reserva os boletos até o maior prazo entre 10 dias e o vencimento, e desconta a despesa adicional. Não inclui recebimentos futuros, folha, impostos ou outras contas que não estejam na lista; não garante capacidade de pagamento. Dias corridos, sem ajuste bancário de feriados ou fins de semana.'));
   }
   cashContext() {
-    const context = {};
+    const context = currentCash(this.options);
     if (this.cashInput.value.trim()) { context.saldoRealCaixaHoje = parseAmount(this.cashInput.value); context.saldoInformadoEm = this.cashDay; }
     if (this.expenseInput.value.trim()) context.simulacaoDespesa = { valor: parseAmount(this.expenseInput.value), prazoDias: Number(this.termInput.value) };
     return context;

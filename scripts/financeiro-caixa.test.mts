@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { cashTotal, cashScenario } from '../admin/financeiro-caixa.js';
+const snapshot = { dia: '2026-11-30', infinitepay: 1000.10, mercado_pago: 2000.20, dinheiro: 0 };
+assert.equal(cashTotal(snapshot), 3000.3);
+assert.equal(cashTotal({ infinitepay: 0, mercado_pago: 0, dinheiro: 0 }), 0);
+for (const row of [{ infinitepay: '', mercado_pago: 1, dinheiro: 0 }, { ...snapshot, dinheiro: -1 }, { ...snapshot, infinitepay: NaN }]) assert.throws(() => cashTotal(row));
+const bills = [{ status: 'aberto', dataVencimento: '2026-11-29', valor: 10 }, { status: 'aberto', dataVencimento: '2026-12-02', valor: 200 }, { status: 'pago', dataVencimento: '2026-12-01', valor: 900 }];
+const points = cashScenario(snapshot, bills, '2026-12', '2026-11-30');
+assert.equal(points[0].saldo, 2990.3);
+assert.equal(points[1].saldo, 2790.3);
+assert.equal(points.at(-1).saldo, 2790.3, 'boleto descontado uma vez, pago não descontado');
+assert.deepEqual(cashScenario(snapshot, bills, '2026-10', '2026-11-30'), []);
+assert.deepEqual(cashScenario(snapshot, bills, '2026-12', '2026-12-01'), [], 'saldo antigo não vira caixa de hoje');
+assert.equal(cashScenario({ ...snapshot, infinitepay: 0, mercado_pago: 0 }, bills, '2026-12', '2026-11-30')[1].saldo, -210);
+assert.equal(cashScenario({ ...snapshot, dia: '2028-02-01' }, [], '2028-02', '2028-02-01').length, 29);
+console.log('Caixa: centavos, zero, dados ausentes, vencidos, pagos, projeções, saldo antigo e ano bissexto OK.');
