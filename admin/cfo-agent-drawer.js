@@ -1,6 +1,6 @@
 import { financialEstimate, parseAmount } from './cfo-financial.js';
 import { mountMonthNavigation } from './cfo-month-chart.js';
-import { mountCash, currentCash } from './financeiro-caixa.js';
+import { mountCash, currentCash } from './financeiro-caixa.js?v=2';
 const QUESTIONS = ['Quanto falta para atingir o ponto de equilíbrio?', 'Como está o ritmo para fechar o mês?', 'Simular uma despesa com vencimento em 30 dias', 'Analisar impacto dos boletos próximos', 'Qual nossa folga financeira condicionada hoje?', 'Simular compromisso de despesa em 15/30 dias'];
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;

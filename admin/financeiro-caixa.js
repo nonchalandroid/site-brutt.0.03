@@ -95,7 +95,16 @@ class CashPanel {
   mount() {
     if (!this.root.isConnected) return;
     const target = this.root.querySelector('#lcGraf'); if (!target) return;
-    if (!this.panel.isConnected) target.before(this.panel);
+    const evolution = this.root.querySelector('#fnEvolucao');
+    if (!this.panel.isConnected) (evolution || target).insertAdjacentElement(evolution ? 'afterend' : 'beforebegin', this.panel);
+    const snapshot = this.rows.find(row => row.dia === brazilDate());
+    const balance = snapshot ? cashTotal(snapshot) : null;
+    const cutoff = addCalendarDays(brazilDate(), 10);
+    const reserved = this.bills?.filter(b => b.status === 'aberto' && b.dataVencimento <= cutoff).reduce((sum,b)=>sum+Math.round(b.valor*100),0);
+    for (const [selector,value] of [['[data-cash-total]',balance],['[data-cash-net]',balance != null && reserved != null ? (Math.round(balance*100)-reserved)/100 : null]]) {
+      const field=evolution?.querySelector(selector), label=value == null ? '—' : money(value);
+      if(field && field.textContent !== label) field.textContent=label;
+    }
     const term = target.querySelector('.eq-term'); if (!term) return;
     if (!term._cashBound) { term._cashBound = true; term.addEventListener('cfo-month-change', () => this.renderGraph(term)); }
     if (this.graph.parentNode !== term) term.append(this.graph);

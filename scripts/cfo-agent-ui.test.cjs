@@ -235,7 +235,7 @@ function mockClient() {
     for (const width of [360, 390, 430]) { await page.setViewportSize({ width, height: 850 }); assert.equal(await page.locator('.cfo-agent-bill-alert').evaluate(el => el.scrollWidth > el.clientWidth), false); }
     await page.getByRole('button', { name: 'Dispensar por hoje' }).click();
     await page.reload(); await page.locator('#eqSim').waitFor();
-    await page.evaluate(async () => { const { CfoAgentDrawer } = await import('/admin/cfo-agent-drawer.js?v=20261130a'); await CfoAgentDrawer.notify(CfoAgentDrawer.alertOptions); });
+    await page.evaluate(async () => { const { CfoAgentDrawer } = await import('/admin/cfo-agent-drawer.js?v=20261130b'); await CfoAgentDrawer.notify(CfoAgentDrawer.alertOptions); });
     assert.equal(await page.locator('.cfo-agent-bill-alert').count(), 0);
     await page.evaluate(() => {
       const key = Object.keys(localStorage).find(k => k.endsWith(':aviso-2dias'));
@@ -278,6 +278,8 @@ function mockClient() {
     await page.locator('.fc-form button').click();
     await page.waitForFunction(() => document.querySelector('.fc-form').parentElement.textContent.includes('salvo para a gestão'));
     assert((await page.locator('.fc-total').innerText()).includes('3.000,30'));
+    assert((await page.locator('[data-cash-total]').innerText()).includes('3.000,30'));
+    assert.equal(await page.locator('#fnEvolucao svg').count(),0);
     assert((await page.locator('.fc-graph').innerText()).includes('3.000,30'));
     assert.deepEqual(await page.locator('#lcGraf .eq-term').evaluate(e => e.cfoContext), contextBeforeCash, 'saldo não altera P&L/faturamento/equilíbrio');
     await page.locator('.fc-form input[name="dinheiro"]').fill('99');
