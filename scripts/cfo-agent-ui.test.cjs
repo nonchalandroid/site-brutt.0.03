@@ -7,14 +7,19 @@ function mockClient() {
   const session = { user: { id: 'test-user' }, access_token: 'test-only' };
   window.__writes = 0;
   function from(table) {
-    let single = false;
+    let single = false, cashWrite;
     const q = {
       select() { return q; }, eq() { return q; }, order() { return q; }, limit() { return q; }, not() { return q; }, lt() { return q; }, lte() { return q; }, gt() { return q; }, gte() { return q; }, is() { return q; }, in() { return q; },
       single() { single = true; return q; }, maybeSingle() { single = true; return q; },
-      update() { window.__writes++; return q; }, upsert() { window.__writes++; return q; }, insert() { window.__writes++; return q; },
+      update() { window.__writes++; return q; }, upsert(row) { window.__writes++; if (table === 'financeiro_saldos_caixa') cashWrite = row; return q; }, insert() { window.__writes++; return q; },
       then(resolve, reject) {
         const now = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        if (table === 'financeiro_saldos_caixa' && cashWrite) {
+          if (window.__cashFail) return Promise.resolve({ data: null, error: { message: 'Test failure' } }).then(resolve, reject);
+          window.__cashRows = [{ ...cashWrite, atualizado_em: new Date().toISOString() }];
+        }
         const rows = {
+          financeiro_saldos_caixa: window.__cashRows || [],
           staff: [{ user_id: 'test-user', role: 'owner', name: 'Gestão', active: true }],
           financeiro: [{ id: 1, custos: [{ nome: 'Aluguel', valor: 2500 }], dia_a_dia: 500, faturamento: 15000 }],
           products: [{ id: 'p1', price: 100, cost_price: 60, stock: 10, sales_count: 30, category_id: 'c1' }],
@@ -230,7 +235,7 @@ function mockClient() {
     for (const width of [360, 390, 430]) { await page.setViewportSize({ width, height: 850 }); assert.equal(await page.locator('.cfo-agent-bill-alert').evaluate(el => el.scrollWidth > el.clientWidth), false); }
     await page.getByRole('button', { name: 'Dispensar por hoje' }).click();
     await page.reload(); await page.locator('#eqSim').waitFor();
-    await page.evaluate(async () => { const { CfoAgentDrawer } = await import('/admin/cfo-agent-drawer.js?v=20261119e'); await CfoAgentDrawer.notify(CfoAgentDrawer.alertOptions); });
+    await page.evaluate(async () => { const { CfoAgentDrawer } = await import('/admin/cfo-agent-drawer.js?v=20261130a'); await CfoAgentDrawer.notify(CfoAgentDrawer.alertOptions); });
     assert.equal(await page.locator('.cfo-agent-bill-alert').count(), 0);
     await page.evaluate(() => {
       const key = Object.keys(localStorage).find(k => k.endsWith(':aviso-2dias'));
@@ -263,11 +268,42 @@ function mockClient() {
     }
     await page.locator('.cfo-agent-log').evaluate(el => el.scrollTop = 0);
     await page.screenshot({ path: 'work/cfo-agent-mobile.png' });
+    await page.locator('.cfo-agent-close').click();
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const contextBeforeCash = await page.locator('#lcGraf .eq-term').evaluate(e => e.cfoContext);
+    await page.locator('.fc-form input[name="infinitepay"]').fill('1000,10');
+    await page.locator('.fc-form input[name="mercado_pago"]').fill('2000,20');
+    assert((await page.locator('.fc-total').innerText()).includes('Preencha'));
+    await page.locator('.fc-form input[name="dinheiro"]').fill('0');
+    await page.locator('.fc-form button').click();
+    await page.waitForFunction(() => document.querySelector('.fc-form').parentElement.textContent.includes('salvo para a gestão'));
+    assert((await page.locator('.fc-total').innerText()).includes('3.000,30'));
+    assert((await page.locator('.fc-graph').innerText()).includes('3.000,30'));
+    assert.deepEqual(await page.locator('#lcGraf .eq-term').evaluate(e => e.cfoContext), contextBeforeCash, 'saldo não altera P&L/faturamento/equilíbrio');
+    await page.locator('.fc-form input[name="dinheiro"]').fill('99');
+    await page.evaluate(() => window.__cashFail = true);
+    await page.locator('.fc-form button').click();
+    await page.waitForFunction(() => document.querySelector('.fc-form').parentElement.textContent.includes('Não foi possível salvar'));
+    assert((await page.locator('.fc-graph').innerText()).includes('Saldo de hoje: R$ 3.000,30'));
+    await page.evaluate(async () => { window.__cashFail = false; await renderFinanceiro(); });
+    await page.waitForFunction(() => document.querySelector('.fc-form input[name="dinheiro"]')?.value === '0,00');
+    for (const width of [360, 390, 430]) {
+      await page.setViewportSize({ width, height: 850 });
+      assert.equal(await page.locator('.fc-form').evaluate(e => e.scrollWidth > e.clientWidth), false);
+      assert.equal(await page.locator('.fc-graph').evaluate(e => e.scrollWidth > e.clientWidth), false);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.locator('.financeiro-caixa').first().screenshot({ path: 'work/financeiro-caixa-desktop.png' });
+    await page.locator('.fc-graph').screenshot({ path: 'work/financeiro-caixa-grafico.png' });
+    await page.locator('#fnCfoIa').click();
+    await page.locator('#cfo-agent-question').fill('Analisar caixa'); await page.locator('.cfo-agent-send').click();
+    await page.waitForFunction(() => !document.querySelector('.cfo-agent-send').disabled);
+    assert.equal(requests.at(-1).financialContext.saldoRealCaixaHoje, 3000.3, 'CFO recebe saldo salvo automaticamente');
     await page.evaluate(() => localStorage.setItem(Object.keys(localStorage).find(k => k.startsWith('brutt:cfo-boletos:')), '{invalid'));
     await page.locator('#cfo-agent-question').fill('Teste de armazenamento inválido'); await page.locator('.cfo-agent-send').click();
     await page.waitForFunction(() => document.querySelector('.cfo-agent-status').textContent.includes('consulta foi interrompida'));
     assert(await page.locator('.cfo-agent-boleto-form fieldset').evaluate(el => el.disabled));
     assert.deepEqual(errors, []);
-    console.log('CFO UI: indicadores, simulador, chat seguro, erro/retry, cancelamento, foco, navegação e 360/390/430px OK. Nenhuma escrita.');
+    console.log('CFO UI: regressões OK; saldos, gravação, falha de gravação, reabertura, contexto CFO e 360/390/430px OK. Escritas somente no mock.');
   } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
