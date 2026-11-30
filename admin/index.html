@@ -5528,7 +5528,7 @@ function desenhaLucro(fin, mg, erro){
   $("#lcEditar").onclick = () => editarCustos(f, custos, mg);
   box.querySelectorAll("[data-odo]").forEach(el => odo(el, el.dataset.odo));   /* números rolando (efeito bolsa) */
   const evolution = box.querySelector("#fnEvolucao");
-  import("./financeiro-evolucao.js?v=3").then(module => module.mount(evolution, sb, FIN_DIAS, fixos + dia, m, fat, pesoSemana())).catch(() => { evolution.textContent = "Evolução financeira indisponível."; });
+  import("./financeiro-evolucao.js?v=4").then(module => module.mount(evolution, sb, FIN_DIAS, fixos + dia, m, fat, pesoSemana())).catch(() => { evolution.textContent = "Evolução financeira indisponível."; });
   graficoHistorico(fixos + dia);
   graficoEquilibrio({ fat, m, fixos, custo: fixos + dia, equilibrio, margem: m == null ? mg.pct : m * 100 });
 }
