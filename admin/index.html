@@ -1445,7 +1445,7 @@ html[data-nav-dir=sobe]::view-transition-new(root){animation-name:vtEntraCima}
 .eq-tip{background:rgba(255,252,247,.82);-webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);font-family:var(--mono)}
 .eq-tip b{font-family:var(--font)}
 .eq-tip em{white-space:nowrap}.eq-tip span{display:block}
-/* Equilíbrio / Custos pagos: botões nos lados opostos, acima do gráfico (sem texto dentro do gráfico) */
+/* Equilíbrio / Equilíbrio atingido: botões nos lados opostos, acima do gráfico (sem texto dentro do gráfico) */
 .eq-chips{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:nowrap}
 @media(max-width:480px){.eq-chip{flex-direction:column;align-items:flex-start;gap:0;padding:5px 12px;border-radius:12px;font-size:11px;line-height:1.25;min-height:44px}.eq-chip b{font-size:13px}.eq-c-pago{align-items:flex-end}.eq-chip i{display:none}}
 .eq-chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,252,247,.75);
@@ -5474,13 +5474,14 @@ function desenhaLucro(fin, mg, erro){
   const origemBruto = brutoMan != null ? "digitado" : cmvMan != null ? "pelo custo digitado" : m0 == null ? "" : "automático: " + nomeM0;
   const linha = (rot, v, cls = "", k = "") => `<div class="lc-l ${cls}"><span>${rot}</span><b${k ? ` data-odo="${k}"` : ""}>${v}</b></div>`;
   box.innerHTML = `<div class="ov-box-h"><h3>Lucro do mês <small>projeção</small></h3><button class="btn-ghost btn-sm" id="lcEditar">${ic("sheet")} Custos</button></div>
+    <section id="fnEvolucao"></section>
     <div class="lc-grid">
       <div class="lc-conta">
         <label class="lc-fat"><span>Faturamento bruto do mês</span><span class="lc-in"><i>R$</i><input id="lcFat" type="text" inputmode="decimal" placeholder="0,00" value="${fat ? String(fat.toFixed(2)).replace(".", ",") : ""}"></span></label>
         <label class="lc-l lc-dia"><span>− Custo das mercadorias <small>${origemCmv}</small></span><span class="lc-in"><i>R$</i><input id="lcCmv" type="text" inputmode="decimal" placeholder="0,00" value="${campo(fat ? cmv : null)}"></span></label>
         <label class="lc-l lc-sub"><span>= Lucro bruto <small>${m == null ? "" : `margem ${pctBR(m * 100)} · ${origemBruto}`}</small></span><span class="lc-in"><i>R$</i><input id="lcBruto" type="text" inputmode="decimal" placeholder="0,00" value="${campo(fat ? bruto : null)}"></span></label>
         ${linha(`− Custos fixos <small>(${custos.map(c => esc(c.nome)).join(", ") || "nenhum"})</small>`, brlM(fixos), "", "fixos")}
-        <label class="lc-l lc-dia"><span>− Dia a dia <small>(comida, combustível das entregas…)</small></span><span class="lc-in"><i>R$</i><input id="lcDia" type="text" inputmode="decimal" placeholder="0,00" value="${dia ? String(dia.toFixed(2)).replace(".", ",") : ""}"></span></label>
+        <label class="lc-l lc-dia"><span>− Gastos do dia a dia no mês <small>(comida, combustível das entregas…)</small></span><span class="lc-in"><i>R$</i><input id="lcDia" type="text" inputmode="decimal" placeholder="0,00" value="${dia ? String(dia.toFixed(2)).replace(".", ",") : ""}"></span></label>
       </div>
       <div class="lc-res ${liquido == null || !fat ? "" : liquido >= 0 ? "pos" : "neg"}">
         <span class="lc-rot">Lucro líquido estimado</span>
@@ -5526,6 +5527,9 @@ function desenhaLucro(fin, mg, erro){
   [$("#lcFat"), $("#lcDia"), $("#lcBruto"), $("#lcCmv")].forEach(i => i.onkeydown = e => { if(e.key === "Enter") e.target.blur(); });
   $("#lcEditar").onclick = () => editarCustos(f, custos, mg);
   box.querySelectorAll("[data-odo]").forEach(el => odo(el, el.dataset.odo));   /* números rolando (efeito bolsa) */
+  const evolution = box.querySelector("#fnEvolucao");
+  import("./financeiro-evolucao.js").then(module => module.mount(evolution, sb, FIN_DIAS, fixos + dia, m, fat, pesoSemana())).catch(() => { evolution.textContent = "Evolução financeira indisponível."; });
+  graficoHistorico(fixos + dia);
   graficoEquilibrio({ fat, m, fixos, custo: fixos + dia, equilibrio, margem: m == null ? mg.pct : m * 100 });
 }
 /* ---------------- números "de bolsa": os dígitos rolam até o valor novo ----------------
@@ -5561,7 +5565,7 @@ function odo(el, chave){
    - Placar no topo (estilo app de ações): data, vendas até o dia e ▲ lucro / ▼ falta; muda ao arrastar o dedo/mouse.
    - Período: Mês · Até hoje · Daqui pra frente (zoom no eixo).
    - Simulador: arrastar "vendas por dia" refaz linha, placar e resumo na hora (não grava nada; "Voltar" desfaz).
-   - Botões Equilíbrio / Custos pagos (lados opostos) destacam a linha ou o ponto. Tabela em "Ver em tabela".
+   - Botões Equilíbrio / Equilíbrio atingido (lados opostos) destacam a linha ou o ponto. Tabela em "Ver em tabela".
    Painel escuro com cores neon (validadas p/ daltonismo; lucro/prejuízo também levam ▲▼ e texto). Só transform/opacity
    animam (linha que se desenha, sinal pulsando em hoje). */
 /* hora de Brasília (America/Sao_Paulo), não a do aparelho: frac = dias corridos do mês até agora (12,15 = dia 13 às 03:36) */
@@ -5625,11 +5629,20 @@ function graficoEquilibrio(o){
   const acum = k => k <= L ? R[k] : fut()[k];
   const vend = d => { if(d <= 0) return 0; if(d >= D) return acum(D); const i = Math.floor(d); return acum(i) + (acum(i + 1) - acum(i)) * (d - i); };
   const dEq = () => { for(let k = 1; k <= D; k++) if(acum(k) >= o.equilibrio) return k - 1 + (o.equilibrio - acum(k - 1)) / Math.max(1, acum(k) - acum(k - 1)); return D + (o.equilibrio - acum(D)) / st.ritmo; };
-  const resultado = d => vend(d) * o.m - o.custo;
+  const gross = [0];
+  const records = new Map(FIN_DIAS.filter(r => String(r.dia).startsWith(pre)).map(r => [Number(String(r.dia).slice(8,10)), r]));
+  for(let k=1;k<=L;k++){
+    const row=records.get(k);
+    gross[k]=gross[k-1]+(row?.lucro_bruto != null ? Number(row.lucro_bruto) : (R[k]-R[k-1])*o.m);
+  }
+  const resultado = d => {
+    const day=Math.min(L,Math.floor(d));
+    return gross[day]+(vend(d)-R[day])*o.m-o.custo;
+  };
   const fecha = () => vend(D) >= o.equilibrio;
   const maxSim = Math.max(ritmoBase, ritmoMin) * 2.2, passoSim = maxSim > 2000 ? 50 : 10;
   box.innerHTML = `<div class="eq-h"><h4>Ponto de equilíbrio · ${esc(mesNome)} de ${ano}</h4>
-      <p class="eq-exp">É quanto a loja precisa <b>vender no mês para não ter prejuízo</b>: com margem de ${pctBR(o.margem || 0)}, cada R$ 100 vendidos deixam ${brlM(o.margem || 0)} de lucro bruto, e esse lucro tem que pagar os custos do mês (${brl0(o.custo)}). Isso acontece quando as vendas chegam a <b>${brl0(o.equilibrio)}</b>. Vendeu menos, fecha no prejuízo; tudo que passar disso é lucro.</p>
+      <p class="eq-exp">É quanto a loja precisa <b>vender no mês para não ter prejuízo</b>: com margem de ${pctBR(o.margem || 0)}, cada R$ 100 vendidos deixam ${brlM(o.margem || 0)} de lucro bruto, e esse lucro tem que pagar os custos do mês (${brl0(o.custo)}). Isso acontece quando as vendas chegam a <b>${brl0(o.equilibrio)}</b>. Vendeu menos, fecha no prejuízo; a margem das vendas seguintes aumenta o resultado.</p>
       ${real ? `<p class="eq-exp">Linha cheia = <b>vendas reais</b> do Nex até ${dataC(L)}; tracejada = projeção no ritmo de ${brl0(ritmoBase)}/dia${temFat ? " (faturamento digitado ÷ dias do mês)" : " (média real do mês)"}, usando o movimento dos últimos 3 meses. A loja abre todos os dias; dias da semana sem histórico positivo usam peso médio como hipótese.</p>` : ""}</div>
     <div class="eq-term">
       <div class="eq-relogio"><i aria-hidden="true"></i><span class="eq-rel-t"></span><small>horário de Brasília</small></div>
@@ -5655,18 +5668,18 @@ function graficoEquilibrio(o){
 
   /* placar do topo: o dia escolhido (hoje, ou onde o dedo/mouse está) */
   const placar = d => {
-    const agora = d === "agora", t = agora ? spAgora() : null, dd = agora ? Math.max(0, t.frac) : d;
-    const v = vend(dd), res = v * o.m - o.custo, pago = v >= o.equilibrio;
+    const agora = d === "agora", t = agora ? spAgora() : null, dd = agora ? L : d;
+    const v = vend(dd), res = resultado(dd), pago = res >= 0;
     /* no "agora" a data/hora já está no relógio do topo: a linha só aparece quando um dia é apontado no gráfico */
     /* a data do dia apontado entra no próprio rótulo (sem linha extra: o gráfico não pula); no "agora" a data está no relógio */
     const quando = agora ? "" : ` até ${dataC(d)}${d === hoje ? " · hoje" : d > (real ? L : hoje) ? " · projeção" : ""}`;
-    term.querySelector(".eq-lv").textContent = agora ? "Vendas · faturamento acumulado" : "Vendas" + quando;
+    term.querySelector(".eq-lv").textContent = agora ? (L ? "Vendas importadas até " + dataC(L) : "Sem vendas importadas") : "Vendas" + quando;
     term.querySelector(".eq-lr").textContent = agora ? "Resultado · P&L (lucro ou prejuízo)" : "Resultado (P&L)" + quando;
     term.querySelector(".eq-pv").textContent = brl0(v);
     /* P&L até o momento: (vendas × margem) − custos do mês (fixos + dia a dia). Antes do equilíbrio é prejuízo. */
     const pr = term.querySelector(".eq-pr"); pr.className = "eq-pr " + (res >= 0 ? "up" : "dn");
     pr.textContent = res >= 0 ? `▲ lucro ${brl0(res)}` : `▼ prejuízo ${brl0(-res)}`;
-    term.querySelector(".eq-pf").textContent = pago ? "custos do mês já pagos" : `faltam ${brl0(o.equilibrio - v)} em vendas p/ empatar`;
+    term.querySelector(".eq-pf").textContent = pago ? "equilíbrio do mês atingido" : `faltam ${brl0(o.equilibrio - v)} em vendas p/ empatar`;
   };
   /* resumo do simulador + botões + tabela (dependem do ritmo) */
   const textos = () => {
@@ -5675,12 +5688,12 @@ function graficoEquilibrio(o){
     const simulando = Math.abs(st.ritmo - ritmoBase) > 0.5, de = dEq(), dia = Math.max(1, Math.ceil(de));
     term.querySelector(".eq-sv").textContent = `${brl0(st.ritmo)}/dia`;
     term.querySelector(".eq-sres").innerHTML = fecha()
-      ? `Mês fecha com <b>${brl0(vend(D))}</b> em vendas · P&amp;L: <b class="up">lucro ${brl0(resultado(D))}</b> · custos pagos em <b>${dataC(dia)}</b>`
+      ? `Mês fecha com <b>${brl0(vend(D))}</b> em vendas · P&amp;L: <b class="up">lucro ${brl0(resultado(D))}</b> · equilíbrio em <b>${dataC(dia)}</b>`
       : `Mês fecha com <b>${brl0(vend(D))}</b> em vendas · P&amp;L: <b class="dn">prejuízo ${brl0(-resultado(D))}</b> · mínimo p/ empatar: <b>${brl0(ritmoMin)}/dia</b>`;
     term.querySelector(".eq-sreset").hidden = !simulando;
     term.classList.toggle("simulando", simulando);
     term.querySelector(".eq-chips").innerHTML = `<button type="button" class="eq-chip eq-c-eq" data-eq-ver="eq" aria-pressed="${st.foco === "eq"}" title="Destaca a linha do ponto de equilíbrio (vendas que pagam os custos do mês) e mostra o dia em que ela é alcançada">${ic("scale")}Ponto de equilíbrio <b>${brl0(o.equilibrio)}</b></button>
-      ${fecha() ? `<button type="button" class="eq-chip eq-c-pago" data-eq-ver="pago" aria-pressed="${st.foco === "pago"}" title="Mostra o dia em que o P&L vira lucro"><i aria-hidden="true"></i>Custos pagos <b>${dataC(dia)}</b></button>` : `<span class="eq-chip eq-c-neg" aria-hidden="true">▼ não empata</span>`}`;
+      ${fecha() ? `<button type="button" class="eq-chip eq-c-pago" data-eq-ver="pago" aria-pressed="${st.foco === "pago"}" title="Mostra o dia em que o P&L vira lucro"><i aria-hidden="true"></i>Equilíbrio atingido <b>${dataC(dia)}</b></button>` : `<span class="eq-chip eq-c-neg" aria-hidden="true">▼ não empata</span>`}`;
     term.querySelectorAll("[data-eq-ver]").forEach(b => b.onclick = () => { st.foco = st.foco === b.dataset.eqVer ? null : b.dataset.eqVer;
       if(st.foco){ st.sel = Math.min(D, Math.max(1, st.foco === "pago" ? dia : dia)); } textos(); desenha(); placar(st.sel); });
     box.querySelector(".eq-tabc").innerHTML = `<table><thead><tr><th>Data</th><th>Vendas até o dia</th><th>Resultado do mês até o dia</th></tr></thead><tbody>
@@ -5757,7 +5770,7 @@ function graficoEquilibrio(o){
   /* "3 meses" (28/10/2026, pedido do dono): este mês + os 2 seguintes, para ver o caixa de novembro/dezembro e os melhores
      dias de compra. Linha = resultado (P&L) acumulado de CADA mês (começa nos custos do mês e sobe com as vendas × margem).
      Faixas = janela de compras da tela Compras e ponto de pedido (1–10 proteger o caixa, 11–20 comprar, 21+ só emergência).
-     🛒 = melhor dia de compra: o 1º dia da janela 11–20 com os custos do mês já pagos. Meses futuros: vendas por dia =
+     🛒 = melhor dia de compra: o 1º dia da janela 11–20 com os equilíbrio do mês atingido. Meses futuros: vendas por dia =
      ritmo do simulador × peso do dia da semana (o Nex não tem novembro/dezembro de um ano inteiro de loja para comparar). */
   const meses = () => {
     const box3 = term.querySelector(".eq-3m");
@@ -5800,7 +5813,7 @@ function graficoEquilibrio(o){
       <div class="eq3-cards">${M.map(m => { const fim = m.res[m.Dm], rop = m.j === 0 && FIN_ROP;
         return `<div class="eq3-card"><b class="eq3-cn"><span>${esc(m.nome)}</span>${m.j === 0 ? " · este mês" : " · projeção"}</b>
           <span>Vendas <b>${brl0(m.vd[m.Dm])}</b></span>
-          <span>Custos pagos ${m.eq ? `<b>dia ${m.eq}</b>` : `<b class="dn">não empata</b>`}</span>
+          <span>Equilíbrio atingido ${m.eq ? `<b>dia ${m.eq}</b>` : `<b class="dn">não empata</b>`}</span>
           <span>🛒 Comprar ${m.compra ? `<b class="up">a partir do dia ${m.compra}</b>` : `<b class="dn">só emergência</b>`}</span>
           <span>${rop ? `Ponto de pedido: <b>${brl0(rop.v)}</b> em ${rop.n} produto${rop.n === 1 ? "" : "s"} <a href="#/compras">ver</a>` : `Reposição ≈ <b>${brl0(m.repo)}</b> <small>(custo do que vende)</small>`}</span>
           <span>Fecha com <b class="${fim >= 0 ? "up" : "dn"}">${fim >= 0 ? "▲ lucro " : "▼ prejuízo "}${brl0(Math.abs(fim))}</b></span></div>`; }).join("")}</div>
@@ -5818,7 +5831,7 @@ function graficoEquilibrio(o){
     hit.addEventListener("pointermove", ir); hit.addEventListener("pointerleave", resumo); hit.addEventListener("pointercancel", resumo);
     resumo();
   };
-  /* tirou o mouse/dedo do gráfico: o placar SEMPRE volta para o total até agora (mesmo com Equilíbrio/Custos pagos
+  /* tirou o mouse/dedo do gráfico: o placar SEMPRE volta para o total até agora (mesmo com Equilíbrio/Equilíbrio atingido
      destacados). Preso também na caixa do gráfico (não é redesenhada), então não se perde no redesenho de cada minuto. */
   function voltaAgora(){
     if(st.sel === "agora") return;
@@ -5870,7 +5883,7 @@ function serieDias(){
   const t0 = Date.parse(String(FIN_DIAS[0].dia).slice(0, 10) + "T00:00Z"), t1 = Date.parse(String(FIN_DIAS[FIN_DIAS.length - 1].dia).slice(0, 10) + "T00:00Z"), out = [];
   for(let t = t0; t <= t1; t += 864e5){ const k = new Date(t).toISOString().slice(0, 10), r = m.get(k);
     out.push({ k, t, fat: r ? Number(r.faturamento) || 0 : 0, luc: r ? Number(r.lucro_bruto) || 0 : 0, v: r ? Number(r.vendas) || 0 : 0, aberto: !!r }); }
-  out.forEach((d, i) => { let sm = 0, n = 0; for(let j = Math.max(0, i - 6); j <= i; j++){ sm += out[j].fat; n++; } d.mm = sm / n; });
+  out.forEach((d, i) => { let sm = 0, n = 0; for(let j = Math.max(0, i - 6); j <= i; j++){ if(out[j].aberto){ sm += out[j].fat; n++; } } d.mm = n ? sm / n : 0; });
   return out;
 }
 /* média de faturamento dos últimos 3 meses FECHADOS (sugestão para o "Faturamento bruto do mês") */
@@ -5923,8 +5936,8 @@ function graficoHistorico(custoMes){
     const q = (c, t) => term.querySelector(c).innerHTML = t;
     if(i != null){
       const d = S[i];
-      q(".hs-l1", `${esc(dataL(d))}${d.aberto ? "" : " · sem venda"}`); q(".hs-v", brl0(d.fat));
-      q(".hs-var", d.v ? `${d.v} venda${d.v > 1 ? "s" : ""} · ticket ${brlM(d.fat / d.v)}` : "loja fechada ou sem venda");
+      q(".hs-l1", `${esc(dataL(d))}${d.aberto ? "" : " · sem registro"}`); q(".hs-v", brl0(d.fat));
+      q(".hs-var", d.v ? `${d.v} venda${d.v > 1 ? "s" : ""} · ticket ${brlM(d.fat / d.v)}` : "sem vendas registradas");
       q(".hs-luc", `Lucro bruto <b class="${d.luc >= 0 ? "up" : "dn"}">${brl0(d.luc)}</b>`); q(".hs-pl", `Média de 7 dias <b>${brl0(d.mm)}</b>`);
       return;
     }
@@ -5937,7 +5950,7 @@ function graficoHistorico(custoMes){
     q(".hs-var", vr == null ? `${t.v} vendas` : `<b class="${vr >= 0 ? "up" : "dn"}">${vr >= 0 ? "▲" : "▼"} ${pctBR(Math.abs(vr))}</b> vs ${st.mes ? (porMes[meses.indexOf(st.mes)].parcial ? `os mesmos ${porMes[meses.indexOf(st.mes)].parcial} dias do mês anterior` : "mês anterior") : "período anterior"} · ${t.v} vendas`);
     const pl = t.l - custoMes * (st.mes ? 1 : n / 30.44);
     q(".hs-luc", `Lucro bruto <b>${brl0(t.l)}</b> · margem ${t.f > 0 ? pctBR(t.l / t.f * 100) : "—"}`);
-    q(".hs-pl", `P&amp;L <b class="${pl >= 0 ? "up" : "dn"}">${pl >= 0 ? "▲ lucro" : "▼ prejuízo"} ${brl0(Math.abs(pl))}</b>`);
+    q(".hs-pl", `P&amp;L estimado com custos atuais <b class="${pl >= 0 ? "up" : "dn"}">${pl >= 0 ? "▲ lucro" : "▼ prejuízo"} ${brl0(Math.abs(pl))}</b>`);
   };
   const desenha = (anima) => {
     const [a, b] = janela(), n = b - a + 1;
@@ -5998,6 +6011,7 @@ async function importarResumoNex(file, custoMes){
     iD = hs.findIndex(x => x === "dia" || x === "data"); iF = hs.findIndex(x => x.includes("faturamento")); iL = hs.findIndex(x => x.includes("lucro")); iV = hs.findIndex(x => x === "vendas" || x.includes("qtd"));
     if(iD > -1 && iF > -1) h = r;
   }
+  if(h >= 0 && (iL < 0 || rows.slice(h+1).some(r => r[iD] && (r[iL] == null || String(r[iL]).trim() === "")))){ toast("O relatório precisa incluir lucro bruto para cada dia."); return; }
   if(h < 0){ toast("Não achei as colunas Dia e Faturamento. Exporte o relatório Resumo do Nex."); return; }
   const num = v => typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")) || 0;
   const dia = v => { if(typeof v === "number" && v > 30000) return new Date(Date.UTC(1899, 11, 30) + v * 864e5).toISOString().slice(0, 10);
@@ -6045,7 +6059,7 @@ async function renderFinanceiro(){
   desenhaLucro(f, margemCatalogo(prodsMg.error ? [] : prodsMg.data), !!(fin && fin.error));
   if(fin && fin.error){ $("#fnHist").remove(); return; }
   const custoMes = (Array.isArray(f?.custos) ? f.custos : []).reduce((t, c) => t + (Number(c.valor) || 0), 0) + (Number(f?.dia_a_dia) || 0);
-  graficoHistorico(custoMes);
+
 }
 function editarCustos(f, custos, mg){
   const lin = (c, i) => `<div class="lc-ed" data-i="${i}"><input class="lc-n" type="text" value="${esc(c.nome)}" placeholder="Nome (ex.: Aluguel)" aria-label="Nome do custo"><span class="lc-in"><i>R$</i><input class="lc-vv" type="text" inputmode="decimal" value="${c.valor != null ? String(Number(c.valor).toFixed(2)).replace(".", ",") : ""}" placeholder="0,00" aria-label="Valor por mês"></span><button type="button" class="btn-danger btn-sm lc-del" aria-label="Remover">${ic("x")}</button></div>`;
