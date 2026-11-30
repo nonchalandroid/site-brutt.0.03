@@ -1,4 +1,4 @@
-import { brazilDate, addCalendarDays, parseAmount } from './cfo-financial.js';
+import { brazilDate, addCalendarDays, financialEstimate, parseAmount } from './cfo-financial.js';
 const accounts = [['infinitepay', 'InfinitePay'], ['mercado_pago', 'Mercado Pago'], ['dinheiro', 'Dinheiro']];
 const money = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const formatDate = value => value.split('-').reverse().join('/');
@@ -27,8 +27,9 @@ export async function mountCash(options, bills) {
   let state = instances.get(root);
   if (!state) {
     state = new CashPanel(root, options); instances.set(root, state);
-    await state.load();
+    state.ready = state.load();
   }
+  await state.ready;
   if (bills) state.bills = bills;
   state.mount(); return state;
 }
@@ -99,9 +100,8 @@ class CashPanel {
     if (!this.panel.isConnected) (evolution || target).insertAdjacentElement(evolution ? 'afterend' : 'beforebegin', this.panel);
     const snapshot = this.rows.find(row => row.dia === brazilDate());
     const balance = snapshot ? cashTotal(snapshot) : null;
-    const cutoff = addCalendarDays(brazilDate(), 10);
-    const reserved = this.bills?.filter(b => b.status === 'aberto' && b.dataVencimento <= cutoff).reduce((sum,b)=>sum+Math.round(b.valor*100),0);
-    for (const [selector,value] of [['[data-cash-total]',balance],['[data-cash-net]',balance != null && reserved != null ? (Math.round(balance*100)-reserved)/100 : null]]) {
+    const net = this.bills ? financialEstimate({ saldoRealCaixaHoje: balance }, this.bills).folgaFinanceiraCondicionada : null;
+    for (const [selector,value] of [['[data-cash-total]',balance],['[data-cash-net]',net]]) {
       const field=evolution?.querySelector(selector), label=value == null ? '—' : money(value);
       if(field && field.textContent !== label) field.textContent=label;
     }

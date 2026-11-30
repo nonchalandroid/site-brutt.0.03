@@ -1,6 +1,6 @@
 import { financialEstimate, parseAmount } from './cfo-financial.js';
 import { mountMonthNavigation } from './cfo-month-chart.js';
-import { mountCash, currentCash } from './financeiro-caixa.js?v=2';
+import { mountCash, currentCash } from './financeiro-caixa.js?v=3';
 const QUESTIONS = ['Quanto falta para atingir o ponto de equilíbrio?', 'Como está o ritmo para fechar o mês?', 'Simular uma despesa com vencimento em 30 dias', 'Analisar impacto dos boletos próximos', 'Qual nossa folga financeira condicionada hoje?', 'Simular compromisso de despesa em 15/30 dias'];
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -196,11 +196,11 @@ export class CfoAgentDrawer {
     this.simulationSubmit = element('button', '', 'Analisar cenário com CFO'); this.simulationSubmit.type = 'submit';
     form.append(cashLabel, amountLabel, termLabel, this.financialPreview, this.simulationSubmit);
     form.onsubmit = event => { event.preventDefault(); if (this.controller) return; try { const inputs = this.cashContext(); if (!inputs.simulacaoDespesa) return; const estimate = financialEstimate(inputs, this.boletos, today()); this.selectView('analise'); this.input.value = `Analise o compromisso adicional de ${money(inputs.simulacaoDespesa.valor)}, prazo ${inputs.simulacaoDespesa.prazoDias} dias corridos, com vencimento em ${estimate.simulacaoDespesa.dataVencimento}. Considere a estimativa condicionada, os boletos cadastrados e as informações ausentes, sem autorizar despesas.`; this.send(); } catch (error) { this.financialPreview.textContent = error.message; } };
-    this.simulator.append(form, element('p', 'cfo-agent-note', 'Se este campo ficar vazio, usa o total de InfinitePay, Mercado Pago e dinheiro salvo hoje no Financeiro. Um valor digitado aqui substitui esse total apenas nesta sessão. A folga considera boletos vencidos e dos próximos 10 dias. A simulação reserva os boletos até o maior prazo entre 10 dias e o vencimento, e desconta a despesa adicional. Não inclui recebimentos futuros, folha, impostos ou outras contas que não estejam na lista; não garante capacidade de pagamento. Dias corridos, sem ajuste bancário de feriados ou fins de semana.'));
+    this.simulator.append(form, element('p', 'cfo-agent-note', 'O saldo salvo hoje no Financeiro é usado pelo CFO e pelo simulador. Na ausência de saldo salvo, informe um valor para esta sessão. A folga considera boletos vencidos e dos próximos 10 dias. A simulação reserva os boletos até o maior prazo entre 10 dias e o vencimento, e desconta a despesa adicional. Não inclui recebimentos futuros, folha, impostos ou outras contas que não estejam na lista; não garante capacidade de pagamento. Dias corridos, sem ajuste bancário de feriados ou fins de semana.'));
   }
   cashContext() {
     const context = currentCash(this.options);
-    if (this.cashInput.value.trim()) { context.saldoRealCaixaHoje = parseAmount(this.cashInput.value); context.saldoInformadoEm = this.cashDay; }
+    if (context.saldoRealCaixaHoje == null && this.cashInput.value.trim()) { context.saldoRealCaixaHoje = parseAmount(this.cashInput.value); context.saldoInformadoEm = this.cashDay; }
     if (this.expenseInput.value.trim()) context.simulacaoDespesa = { valor: parseAmount(this.expenseInput.value), prazoDias: Number(this.termInput.value) };
     return context;
   }
@@ -311,6 +311,8 @@ export class CfoAgentDrawer {
   }
   refreshContext() {
     const snapshot = this.options.getContext(); this.metrics.replaceChildren();
+    const saved = currentCash(this.options);
+    this.metrics.append(element('p', '', saved.saldoRealCaixaHoje == null ? 'Caixa de hoje ainda não informado no Financeiro.' : 'Saldo do Financeiro · '+money(saved.saldoRealCaixaHoje)+' · '+saved.saldoInformadoEm.split('-').reverse().join('/')));
     if (!snapshot) { this.metrics.append(element('p', '', 'Indicadores reais indisponíveis. Atualize o Financeiro ou importe os dados de vendas. O chat não presumirá valores zerados.')); return null; }
     const { financialContext: c, meta } = snapshot;
     this.metrics.append(element('p', '', `Período ${meta.periodo} • vendas importadas até ${meta.dadosAte.split('-').reverse().join('/')} • ${meta.simulado ? 'ritmo alterado no simulador' : 'ritmo base do painel'}`));
@@ -345,6 +347,7 @@ export class CfoAgentDrawer {
       if (this.accountKey !== 'brutt:cfo-boletos:v1:' + this.options.url + ':' + session.user.id) { this.useAccount(session.user.id); throw new Error('A sessão mudou. Confira os boletos e envie a pergunta novamente.'); }
       if (!this.loadBoletos()) throw new Error('Não foi possível conferir os boletos salvos. A consulta foi interrompida para não ignorar compromissos.');
       const boletosAbertos = this.boletos.filter(b => b.status === 'aberto').sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento));
+      await mountCash(this.options);
       const contextoCaixa = this.cashContext(); financialEstimate(contextoCaixa, boletosAbertos, today());
       const response = await fetch(this.options.url + '/functions/v1/cfo-agent', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: this.options.key, Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ messages, financialContext: snapshot ? { ...snapshot.financialContext, boletosAbertos, ...contextoCaixa } : undefined, contextoCaixa: snapshot ? undefined : contextoCaixa, boletosAbertos: snapshot ? undefined : boletosAbertos, meta: snapshot?.meta }), signal: controller.signal });
       const data = await response.json().catch(() => ({}));
