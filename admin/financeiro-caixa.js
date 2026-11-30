@@ -1,4 +1,4 @@
-import { brazilDate, addCalendarDays, parseAmount } from './cfo-financial.js';
+import { brazilDate, addCalendarDays, financialEstimate, parseAmount } from './cfo-financial.js';
 const accounts = [['infinitepay', 'InfinitePay'], ['mercado_pago', 'Mercado Pago'], ['dinheiro', 'Dinheiro']];
 const money = value => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const formatDate = value => value.split('-').reverse().join('/');
@@ -27,8 +27,9 @@ export async function mountCash(options, bills) {
   let state = instances.get(root);
   if (!state) {
     state = new CashPanel(root, options); instances.set(root, state);
-    await state.load();
+    state.ready = state.load();
   }
+  await state.ready;
   if (bills) state.bills = bills;
   state.mount(); return state;
 }
@@ -95,7 +96,15 @@ class CashPanel {
   mount() {
     if (!this.root.isConnected) return;
     const target = this.root.querySelector('#lcGraf'); if (!target) return;
-    if (!this.panel.isConnected) target.before(this.panel);
+    const evolution = this.root.querySelector('#fnEvolucao');
+    if (!this.panel.isConnected) (evolution || target).insertAdjacentElement(evolution ? 'afterend' : 'beforebegin', this.panel);
+    const snapshot = this.rows.find(row => row.dia === brazilDate());
+    const balance = snapshot ? cashTotal(snapshot) : null;
+    const net = this.bills ? financialEstimate({ saldoRealCaixaHoje: balance }, this.bills).folgaFinanceiraCondicionada : null;
+    for (const [selector,value] of [['[data-cash-total]',balance],['[data-cash-net]',net]]) {
+      const field=evolution?.querySelector(selector), label=value == null ? '—' : money(value);
+      if(field && field.textContent !== label) field.textContent=label;
+    }
     const term = target.querySelector('.eq-term'); if (!term) return;
     if (!term._cashBound) { term._cashBound = true; term.addEventListener('cfo-month-change', () => this.renderGraph(term)); }
     if (this.graph.parentNode !== term) term.append(this.graph);
