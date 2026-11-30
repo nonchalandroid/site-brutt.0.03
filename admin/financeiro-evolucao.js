@@ -34,15 +34,15 @@ export async function mount(root,client,days,cost,margin,forecast,weights){
       const tr=node('tr'); for(const v of [k,money(result),money(total),c?'Fechado':h?'Estimado com despesas atuais':'Sem dados'])tr.append(node('td',v)); table.append(tr);
     }
     const board=node('div'); board.className='pnl-board';root.append(board);
-    function metric(label,value,detail){
+    function metric(label,value,detail,group=board){
       const item=node('div'),number=node('strong',value);
-      item.append(node('small',label),number,node('small',detail));board.append(item);return number;
+      item.append(node('small',label),number); if(detail) item.append(node('small',detail));group.append(item);return number;
     }
     const cash=metric('Caixa disponível hoje','—','InfinitePay + Mercado Pago + dinheiro');
     cash.dataset.cashTotal='';
     metric('P&L acumulado',money(total),pending+' período(s) sem fechamento');
-    metric('Resultado do mês',money(current?current.gross-cost:NaN),last?'Nex até '+last.split('-').reverse().join('/'):'Sem importação');
-    metric('Margem bruta',current?.sales?(100*current.gross/current.sales).toFixed(1)+'%':'—','Sobre as vendas do mês');
+    metric('Resultado do mês',money(current?current.gross-cost:NaN),last?'Nex até '+last.split('-').reverse().join('/')+' · margem '+(current?.sales?(100*current.gross/current.sales).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—'):'Sem importação');
+
     const headroom=metric('Caixa após boletos','—','Vencidos e próximos 10 dias neste navegador'); headroom.dataset.cashNet='';
     let projected=total;
     const future=[];
@@ -53,7 +53,14 @@ export async function mount(root,client,days,cost,margin,forecast,weights){
         if([30,60,90].some(n=>d===addCalendarDays(today,n)))future.push({date:d,value:projected});
       }
     }
-    future.forEach((point,i)=>metric('P&L em '+(i+1)*30+' dias',money(point.value),'Projeção a '+money(rhythm)+'/dia'));
+    const outlook=node('div'); outlook.className='pnl-outlook';
+    const projection=node('section'); projection.className='pnl-projection';
+    projection.append(node('h4','Projeção do resultado acumulado'),outlook);
+    for(const [index,horizon] of [30,60,90].entries()){
+      metric(horizon+' dias',money(future[index]?.value),'',outlook);
+    }
+    projection.append(node('small',future.length?'Cenário a '+money(rhythm)+'/dia':'Projeção indisponível para os dados atuais'));
+    root.append(projection);
     const details=node('details');details.append(node('summary','Consultar valores e fechar um mês'));
     const head=table.createTHead().insertRow();for(const t of ['Mês','Resultado','Acumulado','Origem'])head.append(node('th',t));details.append(table);
     const form=node('form'),select=node('select');select.setAttribute('aria-label','Mês do fechamento');
