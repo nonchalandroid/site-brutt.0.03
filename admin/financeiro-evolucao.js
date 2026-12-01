@@ -68,11 +68,13 @@ export async function mount(root,client,days,cost,margin,forecast,weights){
     }
     projection.append(node('small',future.length?'Cenário a '+money(rhythm)+'/dia'+(missing?' · exclui meses sem dados':''):'Projeção indisponível para os dados atuais'));
     root.append(projection);
-    const details=node('details');details.append(node('summary','Revisar e confirmar fechamentos'));
-    const head=table.createTHead().insertRow();for(const t of ['Mês','Resultado','Acumulado','Origem'])head.append(node('th',t));details.append(table);
+    const details=node('details');details.className='pnl-closing';details.append(node('summary','Revisar e confirmar fechamentos'));
+    const head=table.createTHead().insertRow();for(const t of ['Mês','Resultado','Acumulado','Origem'])head.append(node('th',t));const historyView=node('div');historyView.className='pnl-closing-history';
+    historyView.tabIndex=0;historyView.setAttribute('role','region');historyView.setAttribute('aria-label','Histórico dos fechamentos');
+    historyView.append(table);details.append(historyView);
     const form=node('form'),select=node('select');select.setAttribute('aria-label','Mês do fechamento');
     for(const k of months.filter(k=>k<month).reverse())select.append(node('option',k));
-    form.append(select);const fields={};
+    const periodLabel=node('label','Mês do fechamento');periodLabel.append(select);form.append(periodLabel);const fields={};
     for(const [key,title] of [['faturamento','Faturamento'],['cmv','Custo das mercadorias vendidas'],['despesas','Despesas do mês']]){
       const label=node('label',title+' (R$) '),input=node('input');input.required=true;input.inputMode='decimal';label.append(input);form.append(label);fields[key]=input;
     }
@@ -81,7 +83,7 @@ export async function mount(root,client,days,cost,margin,forecast,weights){
       for(const [key,input] of Object.entries(fields))input.value=Number.isFinite(values[key])?values[key].toFixed(2).replace('.',','):'';
     }
     select.onchange=fill;fill();
-    const save=node('button','Confirmar fechamento'),status=node('p');save.disabled=!select.value;status.setAttribute('role','status');form.append(save,status);details.append(form);root.append(details);
+    const save=node('button','Confirmar fechamento'),status=node('p');save.className='btn-gold';save.disabled=!select.value;status.setAttribute('role','status');form.append(save,status);details.append(form);root.append(details);
     form.onsubmit=async event=>{event.preventDefault();save.disabled=true;
       try{const row={mes:select.value+'-01'};for(const [key,input] of Object.entries(fields)){row[key]=parseAmount(input.value);if(row[key]<0)throw Error('Informe valores positivos ou zero.');}
         const {error}=await client.from('financeiro_fechamentos').upsert(row);if(error)throw Error('Falha ao salvar o fechamento.');closed.set(select.value,row);render();
