@@ -1375,7 +1375,24 @@ html[data-nav-dir=sobe]::view-transition-new(root){animation-name:vtEntraCima}
 @media (max-width:760px){.cf-custo{align-items:stretch;text-align:left}.cf-custo .lc-in{width:100%}.cf-custo .lc-in input{flex:1;width:auto;min-width:0;min-height:40px;font-size:16px}
   .cf-nums:has(.cf-custo){grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,.8fr) minmax(0,.8fr);gap:10px}}
 /* gráfico do ponto de equilíbrio (Visão geral) */
-.pnl-board,.pnl-outlook{display:grid;gap:10px;min-width:0}.pnl-board{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}.pnl-board>div,.pnl-outlook>div{min-width:0;display:grid;align-content:start;gap:6px}.pnl-board>div{padding:14px;border:1px solid #ded2c3;border-radius:12px;background:#fffbf5;color:#302016}.pnl-board>div:first-child{background:#29201a;color:#ffe5ac;border-color:#493826}.pnl-board strong,.pnl-outlook strong{font-size:clamp(16px,2vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.pnl-board small,.pnl-projection small{line-height:1.35;opacity:.8}.pnl-projection{background:#eee7da;border-radius:12px;padding:12px 14px;margin-bottom:12px}.pnl-projection h4{margin:0 0 8px}.pnl-outlook{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}.pnl-outlook strong{font-size:clamp(14px,2vw,20px)}#fnEvolucao{margin-bottom:16px}@media(max-width:780px){.pnl-board{grid-template-columns:repeat(2,minmax(0,1fr))}} .lc-graf{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.pnl-board,.pnl-outlook{display:grid;gap:10px;min-width:0}.pnl-board{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}.pnl-board>div,.pnl-outlook>div{min-width:0;display:grid;align-content:start;gap:6px}.pnl-board>div{padding:14px;border:1px solid #ded2c3;border-radius:12px;background:#fffbf5;color:#302016}.pnl-board>div:first-child{background:#29201a;color:#ffe5ac;border-color:#493826}.pnl-board strong,.pnl-outlook strong{font-size:clamp(16px,2vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.pnl-board small,.pnl-projection small{line-height:1.35;opacity:.8}.pnl-projection{background:#eee7da;border-radius:12px;padding:12px 14px;margin-bottom:12px}.pnl-projection h4{margin:0 0 8px}.pnl-outlook{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}.pnl-outlook strong{font-size:clamp(14px,2vw,20px)}#fnEvolucao{margin-bottom:16px}@media(max-width:780px){.pnl-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pnl-closing{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffbf5}
+.pnl-closing summary{cursor:pointer;font-weight:650}
+.pnl-closing-history{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:8px}
+.pnl-closing table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pnl-closing th,.pnl-closing td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.pnl-closing th{background:#eee7da}
+.pnl-closing td:nth-child(-n+3){white-space:nowrap}
+.pnl-closing :is(th,td):nth-child(2),.pnl-closing :is(th,td):nth-child(3){text-align:right}
+.pnl-closing form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:12px;margin-top:14px}
+.pnl-closing label{display:grid;gap:6px;min-width:0;font-size:13px}
+.pnl-closing :is(input,select){box-sizing:border-box;width:100%;min-width:0;height:44px;padding:8px 12px}
+.pnl-closing button{grid-column:1/-1;justify-self:start}
+.pnl-closing form p{grid-column:1/-1;margin:0}
+.pnl-closing form p:empty{display:none}
+@media(max-width:860px){.pnl-closing form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.pnl-closing form{grid-template-columns:minmax(0,1fr)}}
+.lc-graf{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .eq-h h4{margin:0 0 4px;font-size:15px;font-weight:650;color:var(--ink)}
 .eq-exp{margin:0 0 10px;font-size:13px;line-height:1.55;color:var(--muted);max-width:820px}
 .eq-exp b,.eq-sit b{color:var(--ink)}
@@ -5528,7 +5545,7 @@ function desenhaLucro(fin, mg, erro){
   $("#lcEditar").onclick = () => editarCustos(f, custos, mg);
   box.querySelectorAll("[data-odo]").forEach(el => odo(el, el.dataset.odo));   /* números rolando (efeito bolsa) */
   const evolution = box.querySelector("#fnEvolucao");
-  import("./financeiro-evolucao.js?v=4").then(module => module.mount(evolution, sb, FIN_DIAS, fixos + dia, m, fat, pesoSemana())).catch(() => { evolution.textContent = "Evolução financeira indisponível."; });
+  import("./financeiro-evolucao.js?v=5").then(module => module.mount(evolution, sb, FIN_DIAS, fixos + dia, m, fat, pesoSemana())).catch(() => { evolution.textContent = "Evolução financeira indisponível."; });
   graficoHistorico(fixos + dia);
   graficoEquilibrio({ fat, m, fixos, custo: fixos + dia, equilibrio, margem: m == null ? mg.pct : m * 100 });
 }
