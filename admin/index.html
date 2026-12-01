@@ -3289,12 +3289,12 @@ function renderSyncScreen(){
     <div class="pg">
       <h2 class="pg-t">Sincronizar planilha de compra</h2>
       <p class="pg-d" style="margin-bottom:16px">
-        Aceita .xlsx ou .csv do NEX ou de qualquer planilha de compra, com colunas de nome e de custo. Só o <b>custo</b> é atualizado: o estoque vem do Nex, sozinho, a cada 15 min
+        Aceita XLS, XLSX e CSV com nome e custo unitário, além de PDF, JPEG e PNG. O Gemini analisa PDFs e imagens para sugerir os custos. Só o <b>custo</b> é atualizado: o estoque vem do Nex, sozinho, a cada 15 min
         (os nomes das colunas podem variar — o sistema tenta identificar sozinho).
       </p>
       <div class="dropzone" id="dropzone">
-        <div><b style="color:var(--ink)">Clique para escolher a planilha</b> ou arraste o arquivo aqui<br><small>.xlsx, .xls ou .csv</small></div>
-        <input type="file" id="syncFile" accept=".xlsx,.xls,.csv" hidden>
+        <div><b style="color:var(--ink)">Clique para escolher um arquivo</b> ou arraste o arquivo aqui<br><small>XLSX, XLS, CSV, PDF, JPEG ou PNG</small></div>
+        <input type="file" id="syncFile" accept=".xlsx,.xls,.csv,.pdf,.jpg,.jpeg,.png" hidden>
       </div>
       <div id="syncBody"></div>
     </div>
@@ -3312,20 +3312,29 @@ async function handleSyncFile(file){
   const body = $("#syncBody");
   body.innerHTML = `<div class="loading">Lendo planilha…</div>`;
 
-  const buf = await file.arrayBuffer();
   let rows;
-  try { rows = await lerPlanilha(buf); }
+  const scan = /\.(pdf|jpe?g|png)$/i.test(file.name);
+  try {
+    if (!file.size || file.size > 8 * 1024 * 1024) throw new Error("Escolha um arquivo de até 8 MB.");
+    if (scan) {
+      const mime = /\.pdf$/i.test(file.name) ? "application/pdf" : /\.png$/i.test(file.name) ? "image/png" : "image/jpeg";
+      body.textContent = "Extraindo produtos e custos para revisão…";
+      const { data, error } = await sb.functions.invoke("extrair-custos", { body:file.slice(0,file.size,mime),headers:{"Content-Type":mime} });
+      if(error || !Array.isArray(data?.rows)) throw new Error("Não consegui extrair os custos. Confira o arquivo ou tente uma planilha.");
+      rows=[["Produto","Preço de custo","Código"],...data.rows.map(row=>[row.nome,row.custo,row.codigo])];
+    } else rows=await lerPlanilha(await file.arrayBuffer());
+  }
   catch(e){ body.innerHTML = `<div class="empty">Não consegui ler essa planilha (${esc(e.message)}). Exporte de novo do Nex e tente outra vez.</div>`; return; }
   if(rows.length < 2){ body.innerHTML = `<div class="empty">Planilha vazia ou sem linhas de dados.</div>`; return; }
 
   const headers = rows[0];
   const iName = acharColunaExata(headers, ["produto","nome","descricao","item"], ["produto","nome","descri","item"]);
-  const iCost = acharColunaExata(headers, ["custo","preco de custo","custo unitario","custo medio","custo un"], ["custo","compra"]);
+  const iCost = acharColunaExata(headers, ["custo","preco de custo","custo unitario","custo medio","custo un"], ["custo unit","preco de custo","preco de compra"]);
   const iQty  = -1;   /* estoque NÃO é lido daqui: quem manda no estoque é o Nex (sincroniza sozinho). Antes isto somava "Estoque Atual" da planilha de novo no site. */
   const iCode = acharColuna(headers, COL_HINTS.code);
 
-  if(iName === -1){
-    body.innerHTML = `<div class="empty">Não encontrei uma coluna de nome/produto nessa planilha. Colunas vistas: ${headers.map(esc).join(", ")}</div>`;
+  if(iName === -1 || iCost === -1){
+    body.innerHTML = `<div class="empty">Não encontrei as colunas de produto e custo unitário nessa planilha. Colunas vistas: ${headers.map(esc).join(", ")}</div>`;
     return;
   }
 
@@ -3333,7 +3342,11 @@ async function handleSyncFile(file){
     .filter(r => (r[iName]||"").toString().trim())
     .map(r => ({
       nome: (r[iName]||"").toString().trim(),
-      custo: iCost>-1 ? parseFloat((r[iCost]||"").toString().replace(",",".")) || null : null,
+      custo: iCost>-1 ? (() => {
+        const value = String(r[iCost] ?? "").replace(/^R\$\s*/i,"").trim();
+        const normalized = value.includes(",") ? value.replace(/\./g,"").replace(",",".") : value;
+        return /^\d+(?:\.\d{1,2})?$/.test(normalized) ? Number(normalized) : null;
+      })() : null,
       qtd: iQty>-1 ? parseInt((r[iQty]||"").toString().replace(/\D/g,""),10) || 0 : 0,
       codigo: iCode>-1 ? (r[iCode]||"").toString().trim() : "",
     }));
@@ -3345,7 +3358,7 @@ async function handleSyncFile(file){
     let matches = [];
     if(linha.codigo){
       const { data } = await sb.from("products").select("id,name,sku,ean,stock,cost_price,price").or(`sku.eq.${pgv(linha.codigo)},ean.eq.${pgv(linha.codigo)}`).limit(3);
-      if(data && data.length) matches = data.map(d => ({...d, score: 1}));
+      if(data && data.length) matches = data.map(d => ({...d, score: 1, exactCode: true}));
     }
     if(matches.length === 0){
       const { data } = await sb.rpc("buscar_produto_similar", { busca: linha.nome });
@@ -3354,7 +3367,7 @@ async function handleSyncFile(file){
     candidatos.push({ linha, matches, escolhido: matches[0] || null });
   }
 
-  renderSyncReview(candidatos, file.name);
+  if (body.isConnected) renderSyncReview(candidatos, file.name);
 }
 
 function renderSyncReview(candidatos, fileName){
@@ -3368,15 +3381,15 @@ function renderSyncReview(candidatos, fileName){
     <div class="tbl-wrap">
       <table class="sync-table">
         <thead><tr>
-          <th><input type="checkbox" id="chkAll" checked></th>
+          <th><input type="checkbox" id="chkAll" aria-label="Selecionar sugestões exatas"></th>
           <th>Na planilha</th><th>Produto no catálogo</th><th>Confiança</th>
-          <th>Estoque no site (Nex)</th><th>Custo</th>
+          <th>Estoque no site (Nex)</th><th>Custo atual</th><th>Novo custo (R$)</th>
         </tr></thead>
         <tbody id="syncRows"></tbody>
       </table>
     </div>
     <div class="save-row">
-      <button class="btn-gold" id="syncConfirm">Confirmar e sincronizar</button>
+      <button class="btn-gold" id="syncConfirm">Aprovar custos selecionados</button>
     </div>
   `;
   const tbody = $("#syncRows");
@@ -3385,18 +3398,19 @@ function renderSyncReview(candidatos, fileName){
     const semMatch = !c.escolhido;
     return `
       <tr data-idx="${idx}">
-        <td><input type="checkbox" class="rowChk" ${semMatch?'disabled':'checked'}></td>
+        <td><input type="checkbox" class="rowChk" ${semMatch?'disabled':''}></td>
         <td>${esc(c.linha.nome)}${c.linha.codigo?`<br><span class="t" style="color:var(--muted)">cód. ${esc(c.linha.codigo)}</span>`:''}</td>
         <td>
-          ${c.matches.length ? `<select class="rowProd">${sel}</select><option value="">— nenhum —</option>` : `<span style="color:var(--muted)">sem sugestão</span>`}
+          ${c.matches.length ? `<select class="rowProd">${sel}<option value="">— nenhum —</option></select>` : `<span style="color:var(--muted)">sem sugestão</span>`}
         </td>
         <td>${c.escolhido ? `<span class="score ${scoreClasse(c.escolhido.score)}">${Math.round(c.escolhido.score*100)}%</span>` : '—'}</td>
         <td>${c.escolhido ? `${c.escolhido.stock}` : '—'}</td>
-        <td><input type="number" step="0.01" class="rowCusto" value="${c.linha.custo ?? ''}" style="width:90px"></td>
+        <td class="rowOldCost">${c.escolhido?.cost_price == null ? "—" : brlM(c.escolhido.cost_price)}</td>
+        <td><input type="number" min="0" step="0.01" aria-label="Novo custo unitário" class="rowCusto" value="${c.linha.custo ?? ''}" style="width:90px"></td>
       </tr>`;
   }).join("");
 
-  $("#chkAll").onchange = e => tbody.querySelectorAll(".rowChk:not(:disabled)").forEach(c => c.checked = e.target.checked);
+  $("#chkAll").onchange = e => tbody.querySelectorAll(".rowChk:not(:disabled)").forEach(c => { const item = candidatos[c.closest("tr").dataset.idx]; c.checked = e.target.checked && item.matches.length === 1 && item.escolhido.exactCode && item.linha.custo > 0; });
 
   tbody.querySelectorAll(".rowProd").forEach(sel => {
     sel.onchange = () => {
@@ -3405,7 +3419,8 @@ function renderSyncReview(candidatos, fileName){
       candidatos[idx].escolhido = novo;
       const row = sel.closest("tr");
       row.querySelector(".rowChk").disabled = !novo;
-      if(novo) row.querySelector(".rowChk").checked = true;
+      row.querySelector(".rowChk").checked = false;
+      row.querySelector(".rowOldCost").textContent = novo?.cost_price == null ? "—" : brlM(novo.cost_price);
     };
   });
 
@@ -4168,12 +4183,13 @@ async function renderEstoque(){
   app.innerHTML = `${topbarHTML('Central de estoque')}<div class="pg stock-center">
     <div class="est-heading">
       <div><span class="est-eyebrow">${ic('pkg')} Gestão de estoque</span><h1>Central de estoque</h1><p>Saldos, reposição e prioridades em um só lugar.</p></div>
-      <div class="est-heading-actions"><button type="button" class="est-btn" id="estExport" disabled>${ic('dl')} Exportar</button><button type="button" class="est-btn est-btn-primary" id="estRefresh">${ic('sync')} Atualizar</button></div>
+      <div class="est-heading-actions"><button type="button" class="est-btn" id="estImportCosts">Importar custos</button><button type="button" class="est-btn" id="estExport" disabled>${ic('dl')} Exportar</button><button type="button" class="est-btn est-btn-primary" id="estRefresh">${ic('sync')} Atualizar</button></div>
     </div>
     <nav class="est-nav" aria-label="Ferramentas de estoque"><a href="#/estoque-baixo" aria-current="page">${ic('pkg')} Saldos e prioridades</a><a href="#/compras">Reposição</a><a href="#/giro">Curva ABC e giro</a><a href="#/nex">Integração e histórico</a><a href="#/vendidos">Relatório de vendas</a></nav>
     <div id="estBody" class="loading">Conferindo saldos e prioridades…</div>
   </div>`;
   bindTopbar();
+  $("#estImportCosts").onclick = () => go("planilha");
   $('#estRefresh').onclick = renderEstoque;
   const [pr,per,sync] = await Promise.all([
     sb.from('products').select('id,site_product_id,sku,ean,name,brand,category_id,stock,price,promo_price,cost_price,sales_count,is_active').order('name').limit(5000),
