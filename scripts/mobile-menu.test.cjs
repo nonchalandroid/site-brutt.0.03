@@ -139,7 +139,10 @@ const fixture = process.env.BRUTT_CATALOGO_FIXTURE
         const original = window.irParaSecao;
         window.irParaSecao = function(...args) { window.navCalls++; return original(...args); };
       });
+      await page.evaluate(() => { const q=document.querySelector('#q'); q.value='sem correspondencia'; q.dispatchEvent(new Event('input')); });
+      assert.equal(await page.locator('#sections').isVisible(), false);
       await menu.getByRole('link', { name: 'Sedas', exact: true }).click();
+      await page.waitForFunction(() => document.querySelector('#q').value === '' && getComputedStyle(document.querySelector('#sections')).display !== 'none');
       await menu.waitFor({ state: 'hidden' });
       await page.waitForURL('**/headshop/sedas');
       assert.equal(await page.evaluate(() => window.navCalls), 1);
