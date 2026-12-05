@@ -6,6 +6,7 @@ Marca sem logo oficial encontrada NÃO entra (nada de texto ou logo inventada no
 
 | Arquivo | Marca | Categoria | Fonte oficial |
 |---|---|---|---|
+| ziggy.webp | Ziggy | Essências | [Logo fornecida pela Brutt](https://cdn.dooca.store/153730/brands/ziggy-chumbo.png?v=1716659798&webp=0) |
 | zomo.webp | Zomo | Essências / carvão | zomoofficial.com (logotipo-roxa.png) |
 | bem-bolado.webp | Bem Bolado | Headshop | bembolado.com.br (logo-bembolado.svg) |
 | ocb.webp | OCB | Sedas e filtros | ocb.net (logoOCB.svg) |

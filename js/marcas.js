@@ -5,7 +5,7 @@
    [slug, nome, proporção original expressa como largura para 120 px de altura]. */
 (() => {
   const MARCAS = [
-    ["zomo", "Zomo", 272], ["sadhu", "Sadhu", 275], ["bem-bolado", "Bem Bolado", 355],
+    ["ziggy", "Ziggy", 267], ["zomo", "Zomo", 272], ["sadhu", "Sadhu", 275], ["bem-bolado", "Bem Bolado", 355],
     ["johnnie-walker", "Johnnie Walker", 858], ["ocb", "OCB", 370], ["ballantines", "Ballantine's", 442],
     ["smoking", "Smoking", 315], ["red-bull", "Red Bull", 759], ["baly", "Baly", 640],
     ["kaloud", "Kaloud", 531], ["smirnoff", "Smirnoff", 377],
