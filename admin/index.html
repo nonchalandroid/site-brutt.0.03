@@ -6747,10 +6747,60 @@ const CMS_CORES = [
   ["azul","Azul gelo","#7fb0d9","#0c1622","bebida gelada, verão"],
 ];
 const ENTREGA_AVISO_PADRAO = "Estamos enviando somente por Uber ou 99.";
+async function carregarProdutosQuentes(){
+  const produtos=[];
+  for(let inicio=0;;inicio+=500){
+    const {data,error}=await sb.from("products").select("id,site_product_id,name,brand,sku,stock")
+      .eq("is_active",true).not("site_product_id","is",null).order("name").order("id").range(inicio,inicio+499);
+    if(error)throw error;
+    produtos.push(...data);
+    if(data.length<500)return produtos;
+  }
+}
+
+function editarQuentes(box,ids,produtos){
+  const porId=new Map(produtos.map(p=>[String(p.site_product_id),p]));
+  const busca=box.querySelector("input"), lista=box.querySelector("ol"), resultados=box.querySelector("[data-resultados]");
+  const nome=p=>esc(p.name)+(p.sku?" · "+esc(String(p.sku)):"")+(p.stock<=0?" · Esgotado":"");
+  const linha='style="display:flex;align-items:center;gap:6px;margin:8px 0"';
+  function filtrar(){
+    const termo=normalizaNomeBusca(busca.value);
+    const opcoes=produtos.filter(p=>!ids.includes(String(p.site_product_id))&&
+      normalizaNomeBusca([p.name,p.brand,p.sku].join(" ")).includes(termo));
+    resultados.innerHTML=opcoes.slice(0,30).map(p=>`<div ${linha}><span style="flex:1;overflow-wrap:anywhere">${nome(p)}</span>
+      <button type="button" class="btn-ghost btn-sm" data-add-hot="${esc(String(p.site_product_id))}">Adicionar</button></div>`).join("")||"Nenhum outro produto encontrado.";
+    if(opcoes.length>30)resultados.insertAdjacentHTML("beforeend","Digite mais detalhes para refinar a busca.");
+  }
+  function atualizar(){
+    lista.innerHTML=ids.map((id,i)=>`<li ${linha}><span style="flex:1;overflow-wrap:anywhere">${i+1}. ${porId.has(id)?nome(porId.get(id)):"Indisponível · "+esc(id)}</span>
+      <button type="button" class="btn-ghost btn-sm" aria-label="Subir produto ${i+1}" data-mover="-1" ${i?"":"disabled"}>↑</button>
+      <button type="button" class="btn-ghost btn-sm" aria-label="Descer produto ${i+1}" data-mover="1" ${i===ids.length-1?"disabled":""}>↓</button>
+      <button type="button" class="btn-ghost btn-sm" data-mover="0">Remover</button></li>`).join("");
+    box.querySelector("small").textContent=ids.length?ids.length+" na seleção manual":"Usando os destaques da vitrine";
+    filtrar();
+  }
+  busca.oninput=e=>{e.stopPropagation();filtrar()};
+  busca.onchange=e=>e.stopPropagation();
+  box.onclick=e=>{
+    const b=e.target.closest("button");
+    if(!b||b.disabled)return;
+    if(b.dataset.addHot)ids.push(b.dataset.addHot);
+    else{
+      const i=Array.from(lista.children).indexOf(b.closest("li")), passo=Number(b.dataset.mover);
+      if(i<0)return;
+      const [id]=ids.splice(i,1);
+      if(passo)ids.splice(i+passo,0,id);
+    }
+    atualizar();
+    window._cmsSujo(true);
+  };
+  atualizar();
+}
+
 async function renderSiteCms(){
   app.innerHTML = `${topbarHTML("CMS do site")}<div class="pg">
     <div class="pg-h"><div><h2 class="pg-t">CMS do site</h2><p class="pg-d">Organize a página inicial e edite os textos sem mexer em preço ou estoque.</p></div><button class="btn-ghost btn-sm" id="siteCmsRefresh">${ic("sync")} Atualizar</button></div>
-    <nav class="cms-nav" aria-label="Partes do CMS"><a href="#cmsEntrega" data-cms-ir>Entrega</a><a href="#cmsTopo" data-cms-ir>Textos da página</a><a href="#cmsMenu" data-cms-ir>Menu do topo</a><a href="#cmsSecoes" data-cms-ir>Seções</a><a href="#siteCmsBanner" data-cms-ir>Banner</a><a href="#cmsEfeitos" data-cms-ir>Efeitos</a></nav>
+    <nav class="cms-nav" aria-label="Partes do CMS"><a href="#cmsEntrega" data-cms-ir>Entrega</a><a href="#cmsTopo" data-cms-ir>Textos da página</a><a href="#cmsQuentes" data-cms-ir>Tá quente!</a><a href="#cmsMenu" data-cms-ir>Menu do topo</a><a href="#cmsSecoes" data-cms-ir>Seções</a><a href="#siteCmsBanner" data-cms-ir>Banner</a><a href="#cmsEfeitos" data-cms-ir>Efeitos</a></nav>
     <div id="siteCmsArea"><div class="loading">Carregando configuração…</div></div></div>`;
   bindTopbar();$("#siteCmsRefresh").onclick=()=>renderSiteCms();
   app.querySelectorAll("[data-cms-ir]").forEach(l=>l.onclick=e=>{e.preventDefault();app.querySelectorAll("[data-cms-ir]").forEach(x=>x.classList.toggle("on",x===l));document.querySelector(l.getAttribute("href"))?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});});
@@ -6758,6 +6808,8 @@ async function renderSiteCms(){
   if(rotaAtual()!=="site-cms"||!area)return;
   if(error){area.innerHTML=`<div class="err">Não foi possível carregar o CMS: ${esc(error.message)}</div>`;return;}
   const saved=data?.config||{},byId=Object.fromEntries((Array.isArray(saved.sections)?saved.sections:[]).map(x=>[x.id,x]));
+  const hotIds=Array.isArray(saved.hotIds)?[...new Set(saved.hotIds.map(String))]:[];
+  const produtosQuentes=carregarProdutosQuentes().catch(()=>null);
   cmsSiteDraft={sections:CMS_DEFAULT_SECTIONS.map(([id,title,subtitle])=>{const x=byId[id]||{};return{id,title:x.title==null?title:x.title,subtitle:x.subtitle==null?subtitle:x.subtitle,visible:x.visible!==false,order:Number.isFinite(Number(x.order))?Number(x.order):CMS_DEFAULT_SECTIONS.findIndex(y=>y[0]===id)}}).sort((x,y)=>x.order-y.order),banner:{visible:saved.banner?.visible===true,title:saved.banner?.title||"",text:saved.banner?.text||"",buttonText:saved.banner?.buttonText||"Saiba mais",url:saved.banner?.url||"",imageUrl:saved.banner?.imageUrl||"",cor:CMS_CORES.some(c=>c[0]===saved.banner?.cor)?saved.banner.cor:"dourado"},site:{heroTitle:saved.site?.heroTitle??"Tudo de melhor pra sua sessão.",heroSubtitle:saved.site?.heroSubtitle??"Tabacaria e Smokeshop · Campo Grande RJ · Conjunto Campinho",footerText:saved.site?.footerText??"© Tabacaria Brutt · Rua 18, 145 - Campo Grande, Rio de Janeiro - RJ · Venda proibida para menores de 18 anos. Fumar faz mal à saúde.",instagramUrl:saved.site?.instagramUrl??"https://www.instagram.com/tabacariabrutt/",hotTitle:saved.site?.hotTitle??"VENDENDO MUITO!",hotSubtitle:saved.site?.hotSubtitle??"Os queridinhos da Brutt, direto da vitrine",categoriesTitle:saved.site?.categoriesTitle??"Categorias",categoriesSubtitle:saved.site?.categoriesSubtitle??"Escolha o que você procura",locationTitle:saved.site?.locationTitle??"Como chegar",locationSubtitle:saved.site?.locationSubtitle??"Tabacaria Brutt · Rua 18, 145 - Campo Grande, Rio de Janeiro - RJ · Conjunto Campinho",reviewsTitle:saved.site?.reviewsTitle??"Avaliações no Google"},menuItems:[["em-alta","Em alta"],["essencias","Essências"],["narguile","Narguile"],["headshop","Headshop"],["tabacos","Tabacos"],["charutos","Charutos"],["cigarros","Cigarros"],["isqueiros","Isqueiros"],["bebidas","Bebidas"],["mais","Mais"]].map(([id,label])=>{const x=(saved.menuItems||[]).find(y=>y.id===id)||{};return{id,label:x.label??label,visible:x.visible!==false}}),effects:{mode:["auto","alto","leve"].includes(saved.effects?.mode)?saved.effects.mode:"auto",scrollSnap:saved.effects?.scrollSnap!==false},contato:{whatsapp:BruttContato.normalizar(saved.contato?.whatsapp)||"5521996600243"},checkout:{ativo:saved.checkout?.ativo!==false},entrega:{loja:saved.entrega?.loja!==false,aviso:String(saved.entrega?.aviso||ENTREGA_AVISO_PADRAO)}};
   const sync=()=>{cmsSiteDraft.sections.forEach(x=>{const t=area.querySelector(`[data-title="${x.id}"]`),s=area.querySelector(`[data-subtitle="${x.id}"]`),v=area.querySelector(`[data-visible="${x.id}"]`);if(t)x.title=t.value.trim();if(s)x.subtitle=s.value.trim();if(v)x.visible=v.checked;});const get=id=>area.querySelector("#"+id);const t=get("siteCmsHeroTitle"),s=get("siteCmsHeroSubtitle"),f=get("siteCmsFooterText"),ig=get("siteCmsInstagram"),mode=get("siteCmsEffectsMode"),snap=get("siteCmsSnap");if(t)cmsSiteDraft.site.heroTitle=t.value.trim();if(s)cmsSiteDraft.site.heroSubtitle=s.value.trim();if(f)cmsSiteDraft.site.footerText=f.value.trim();if(ig)cmsSiteDraft.site.instagramUrl=ig.value.trim();for(const [key,id] of [["hotTitle","siteCmsHotTitle"],["hotSubtitle","siteCmsHotSubtitle"],["categoriesTitle","siteCmsCategoriesTitle"],["categoriesSubtitle","siteCmsCategoriesSubtitle"],["locationTitle","siteCmsLocationTitle"],["locationSubtitle","siteCmsLocationSubtitle"],["reviewsTitle","siteCmsReviewsTitle"]]){const el=get(id);if(el)cmsSiteDraft.site[key]=el.value.trim();}cmsSiteDraft.menuItems.forEach(x=>{const l=area.querySelector(`[data-menu-label="${x.id}"]`),v=area.querySelector(`[data-menu-visible="${x.id}"]`);if(l)x.label=l.value.trim()||x.label;if(v)x.visible=v.checked;});if(mode)cmsSiteDraft.effects.mode=mode.value;if(snap)cmsSiteDraft.effects.scrollSnap=snap.checked;};
   const save=async()=>{
@@ -6768,7 +6820,7 @@ async function renderSiteCms(){
     try{
       const {data:{user},error:userError}=await sb.auth.getUser();
       if(userError||!user)throw new Error("Sua sessão expirou. Entre novamente no painel.");
-      const config={sections:cmsSiteDraft.sections.map((x,i)=>({id:x.id,title:x.title,subtitle:x.subtitle,visible:x.visible,order:i})),banner:b,site,menuItems,effects,contato:cmsSiteDraft.contato,checkout:cmsSiteDraft.checkout,entrega:{loja:$("#cmsEntregaLoja").checked,aviso:($("#cmsEntregaAviso").value.trim()||ENTREGA_AVISO_PADRAO).slice(0,160)}};
+      const config={hotIds:[...hotIds],sections:cmsSiteDraft.sections.map((x,i)=>({id:x.id,title:x.title,subtitle:x.subtitle,visible:x.visible,order:i})),banner:b,site,menuItems,effects,contato:cmsSiteDraft.contato,checkout:cmsSiteDraft.checkout,entrega:{loja:$("#cmsEntregaLoja").checked,aviso:($("#cmsEntregaAviso").value.trim()||ENTREGA_AVISO_PADRAO).slice(0,160)}};
       const {data:saved,error:e}=await sb.from("site_cms_config").upsert({id:"homepage",config,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:"id"}).select("config,updated_at").single();
       if(e)throw e;
       if(!saved?.config?.sections||saved.config.sections.length!==config.sections.length)throw new Error("O banco não confirmou todas as seções. Tente novamente.");
@@ -6787,11 +6839,15 @@ async function renderSiteCms(){
       </section>
       <section class="cms-g" id="cmsTopo"><header><h3>Textos da página</h3><p>O que aparece no topo, nos títulos das áreas fixas e no rodapé da loja.</p></header>
         <div class="cms-par"><span class="cms-par-t">Topo</span><div class="cms-f"><label for="siteCmsHeroTitle">Título</label><input class="input" id="siteCmsHeroTitle" maxlength="120" value="${esc(cmsSiteDraft.site.heroTitle)}"></div><div class="cms-f"><label for="siteCmsHeroSubtitle">Subtítulo</label><input class="input" id="siteCmsHeroSubtitle" maxlength="180" value="${esc(cmsSiteDraft.site.heroSubtitle)}"></div></div>
-        <div class="cms-par"><span class="cms-par-t">Vendendo muito</span><div class="cms-f"><label for="siteCmsHotTitle">Título</label><input class="input" id="siteCmsHotTitle" maxlength="100" value="${esc(cmsSiteDraft.site.hotTitle)}"></div><div class="cms-f"><label for="siteCmsHotSubtitle">Subtítulo</label><input class="input" id="siteCmsHotSubtitle" maxlength="180" value="${esc(cmsSiteDraft.site.hotSubtitle)}"></div></div>
+        <div class="cms-par"><span class="cms-par-t">Tá quente!</span><div class="cms-f"><label for="siteCmsHotTitle">Título</label><input class="input" id="siteCmsHotTitle" maxlength="100" value="${esc(cmsSiteDraft.site.hotTitle)}"></div><div class="cms-f"><label for="siteCmsHotSubtitle">Subtítulo</label><input class="input" id="siteCmsHotSubtitle" maxlength="180" value="${esc(cmsSiteDraft.site.hotSubtitle)}"></div></div>
         <div class="cms-par"><span class="cms-par-t">Categorias</span><div class="cms-f"><label for="siteCmsCategoriesTitle">Título</label><input class="input" id="siteCmsCategoriesTitle" maxlength="100" value="${esc(cmsSiteDraft.site.categoriesTitle)}"></div><div class="cms-f"><label for="siteCmsCategoriesSubtitle">Subtítulo</label><input class="input" id="siteCmsCategoriesSubtitle" maxlength="180" value="${esc(cmsSiteDraft.site.categoriesSubtitle)}"></div></div>
         <div class="cms-par"><span class="cms-par-t">Como chegar</span><div class="cms-f"><label for="siteCmsLocationTitle">Título</label><input class="input" id="siteCmsLocationTitle" maxlength="100" value="${esc(cmsSiteDraft.site.locationTitle)}"></div><div class="cms-f"><label for="siteCmsLocationSubtitle">Texto</label><input class="input" id="siteCmsLocationSubtitle" maxlength="240" value="${esc(cmsSiteDraft.site.locationSubtitle)}"></div></div>
         <div class="cms-par"><span class="cms-par-t">Avaliações</span><div class="cms-f"><label for="siteCmsReviewsTitle">Título</label><input class="input" id="siteCmsReviewsTitle" maxlength="100" value="${esc(cmsSiteDraft.site.reviewsTitle)}"></div><div class="cms-f"><label for="siteCmsInstagram">Link do Instagram</label><input class="input" id="siteCmsInstagram" maxlength="300" value="${esc(cmsSiteDraft.site.instagramUrl)}" placeholder="https://www.instagram.com/…"></div></div>
         <div class="cms-par um"><span class="cms-par-t">Rodapé</span><div class="cms-f"><label for="siteCmsFooterText">Texto</label><textarea class="input" id="siteCmsFooterText" rows="2" maxlength="500">${esc(S.site.footerText)}</textarea></div></div>
+      </section>
+      <section class="cms-g" id="cmsQuentes">
+        <header><h3>Tá quente! · Produtos do carrossel</h3><p>Adicione produtos e use as setas para ordenar. Salve as alterações no fim da página. Sem produtos disponíveis na seleção, a loja usa os destaques de Vitrine e destaques.</p></header>
+        <div data-hot-editor>Carregando produtos…</div>
       </section>
       <section class="cms-g" id="cmsMenu"><header><h3>Menu do topo</h3><p>Troque os nomes dos atalhos e desligue os que não quer mostrar.</p></header>
         <div class="cms-menu2">${S.menuItems.map(x=>`<div class="cms-mi${x.visible?"":" off"}"><input class="input" type="text" data-menu-label="${x.id}" maxlength="32" value="${esc(x.label)}" aria-label="Nome do atalho ${esc(x.label)}"><label class="switch" title="Mostrar no menu"><input type="checkbox" data-menu-visible="${x.id}" ${x.visible?"checked":""} aria-label="Mostrar ${esc(x.label)} no menu"><span class="track"></span></label></div>`).join("")}</div>
@@ -6835,6 +6891,16 @@ async function renderSiteCms(){
     area.addEventListener("input",e=>{if(["cmsEntregaLoja","cmsCheckoutAtivo","cmsWhatsapp"].includes(e.target.id))return;sujo(true);if(e.target.closest("#siteCmsBanner"))prev();});
     area.addEventListener("change",e=>{if(["cmsEntregaLoja","cmsCheckoutAtivo","cmsWhatsapp"].includes(e.target.id))return;/* grava na hora: não deixa o CMS "sujo" */sujo(true);if(e.target.closest("#siteCmsBanner"))prev();const li=e.target.closest(".cms-sec,.cms-mi");if(li&&e.target.type==="checkbox")li.classList.toggle("off",!e.target.checked);});
     window._cmsSujo=sujo;
+    const editor=area.querySelector("[data-hot-editor]");
+    produtosQuentes.then(produtos=>{
+      if(!editor.isConnected)return;
+      if(!produtos){editor.textContent="Erro ao carregar produtos. Atualize o CMS para tentar novamente.";return}
+      editor.innerHTML=`<small></small><ol style="padding:0"></ol>
+        <div class="cms-f"><label for="hotBusca">Buscar por nome, marca ou código</label>
+        <input class="input" id="hotBusca" type="search" placeholder="Buscar produto"></div>
+        <div data-resultados style="max-height:280px;overflow:auto"></div>`;
+      editarQuentes(editor,hotIds,produtos);
+    });
     area.querySelectorAll("[data-up],[data-down]").forEach(btn=>btn.onclick=()=>{sync();const id=btn.dataset.up||btn.dataset.down,from=cmsSiteDraft.sections.findIndex(x=>x.id===id),to=from+(btn.dataset.up?-1:1);if(from<0||to<0||to>=cmsSiteDraft.sections.length)return;const [item]=cmsSiteDraft.sections.splice(from,1);cmsSiteDraft.sections.splice(to,0,item);cmsSiteDraft.sections.forEach((x,i)=>x.order=i);draw();window._cmsSujo&&window._cmsSujo(true);document.querySelector(`[data-${btn.dataset.up?"up":"down"}="${id}"]`)?.focus();});
     $("#siteCmsSave").onclick=save;
 $("#cmsWhatsappSave").onclick=async()=>{
