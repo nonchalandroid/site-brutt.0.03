@@ -1888,6 +1888,7 @@ b,strong,h1,h2,h3,h4{font-weight:700}
 #lcGraf .eq-top{align-items:center}
 #lcGraf .eq-zoom button{min-height:36px}
 </style>
+<link rel="stylesheet" href="nex-novos.css">
 <link rel="stylesheet" href="estoque.css?v=20261121-1">
 <script src="/js/contato-loja.js?v=20261117"></script>
 </head>
@@ -6948,15 +6949,9 @@ $("#cmsCheckoutAtivo").onchange=async e=>{
 
 /* ---------------- Importação controlada de produtos novos do NEX ---------------- */
 async function renderNexNovos(){
-  app.innerHTML=`${topbarHTML("Produtos novos do NEX")}<div class="pg">
-    <div class="pg-h"><div><h2 class="pg-t">Produtos novos do NEX</h2><p class="pg-d">Importe produtos que existem no NEX mas ainda não estão cadastrados no site. Nada é publicado sem sua seleção.</p></div><button class="btn-ghost btn-sm" id="nnRefresh">${ic("sync")} Atualizar lista</button></div>
-    <div class="cms-hint" style="margin-bottom:14px">Preço e estoque vêm do NEX. Escolha a categoria e marque “Publicar no site” para cada item. Produtos com EAN duplicado ou conflito de correspondência são omitidos por segurança.</div>
-    <div id="nnStatus" class="loading">Consultando NEX…</div><div id="nnList"></div>
-    <div class="save-row" style="margin-top:16px"><button type="button" class="btn-gold" id="nnImport" disabled>${ic("check")} Importar selecionados</button><span class="cms-hint" id="nnCount"></span></div>
-  </div>`;
+  app.innerHTML = `${topbarHTML("Produtos novos do NEX")}<div class="pg nn-page"><div class="loading">Carregando produtos…</div></div>`;
   bindTopbar();
-  const status=$("#nnStatus"),list=$("#nnList"),importBtn=$("#nnImport"),count=$("#nnCount");
-  let candidates=[],categories=[];
+  const root = app.querySelector(".nn-page");
   const call=async(body)=>{
     const {data:{session}}=await sb.auth.getSession();
     if(!session?.access_token)throw new Error("Entre com a conta de gestor para consultar o NEX.");
@@ -6965,37 +6960,10 @@ async function renderNexNovos(){
     if(!r.ok||j.erro)throw new Error(j.erro||("Servidor respondeu "+r.status));
     return j;
   };
-  const updateCount=()=>{const n=list.querySelectorAll("[data-nn-check]:checked").length;count.textContent=n+` selecionado(s); máximo de 30 por lote.`;importBtn.disabled=n===0;};
-  const draw=()=>{
-    if(!candidates.length){list.innerHTML='<div class="empty">Nenhum produto novo seguro para importar. Se o produto estiver em conflito, confira a tela “Conferência de produtos”.</div>';importBtn.disabled=true;count.textContent="";return;}
-    const opts='<option value="">Escolher categoria…</option>'+categories.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
-    list.innerHTML=`<div class="cms-box"><div class="cms-box-h"><div><h3>${candidates.length} produto(s) candidatos</h3><p>Marque apenas os itens que realmente devem entrar no catálogo da Brutt.</p></div></div><div style="overflow:auto"><table class="table"><thead><tr><th>Importar</th><th>Produto no NEX</th><th>Estoque</th><th>Preço</th><th>Categoria no site</th><th>Publicar</th></tr></thead><tbody>${candidates.map((p,i)=>`<tr><td><input type="checkbox" data-nn-check="${i}" aria-label="Selecionar ${esc(p.name)}"></td><td><strong>${esc(p.name)}</strong><div class="cms-hint">Código ${esc(p.code)}${p.ean?" · EAN "+esc(p.ean):""}${p.combo?" · Combo":""}</div></td><td>${Number(p.stock)||0}</td><td>${(Number(p.price)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td><td><select class="input" data-nn-cat="${i}">${opts}</select></td><td><input type="checkbox" data-nn-pub="${i}" checked aria-label="Publicar ${esc(p.name)}"></td></tr>`).join("")}</tbody></table></div></div>`;
-    list.querySelectorAll("[data-nn-check]").forEach(el=>el.onchange=updateCount);updateCount();
-  };
-  const load=async()=>{
-    status.className="loading";status.textContent="Consultando NEX e categorias…";list.innerHTML="";importBtn.disabled=true;
-    try{
-      const [j,c]=await Promise.all([call({action:"list-unmatched"}),sb.from("categories").select("id,name").order("name")]);
-      if(c.error)throw c.error;
-      if(!Array.isArray(j.candidatos))throw new Error("A função sync-nex não retornou a lista de candidatos. Confira a versão publicada no Supabase.");
-      candidates=j.candidatos;categories=c.data||[];
-      status.className="cms-hint";status.textContent=`NEX: ${j.nex_total} itens · Site: ${j.site_total} produtos. A lista abaixo contém apenas candidatos sem correspondência segura.`;
-      draw();
-    }catch(e){status.className="err";status.textContent="Não foi possível carregar a lista: "+String(e?.message||e);}
-  };
-  $("#nnRefresh").onclick=load;
-  importBtn.onclick=async()=>{
-    const selected=[...list.querySelectorAll("[data-nn-check]:checked")].map(el=>{const i=Number(el.dataset.nnCheck);return{code:candidates[i].code,category_id:list.querySelector(`[data-nn-cat="${i}"]`)?.value||"",publish:!!list.querySelector(`[data-nn-pub="${i}"]`)?.checked};});
-    if(selected.length>30){toast("Selecione no máximo 30 itens por vez.");return;}
-    if(selected.some(x=>!x.category_id)){toast("Escolha uma categoria para cada produto selecionado.");return;}
-    if(!selected.length)return;
-    if(!confirm(`Importar ${selected.length} produto(s) do NEX para o catálogo do site? O estoque e o preço iniciais virão do NEX.`))return;
-    importBtn.disabled=true;importBtn.textContent="Importando…";
-    try{const result=await call({action:"import-unmatched",items:selected});toast(`Importados: ${result.importados||0}.${result.erros?.length?" Erros: "+result.erros.join(" | "):""}`);await load();}
-    catch(e){toast("Falha na importação: "+String(e?.message||e));}
-    finally{importBtn.innerHTML=`${ic("check")} Importar selecionados`;updateCount();}
-  };
-  await load();
+  try {
+    const { mount } = await import("./nex-novos.js");
+    if(root.isConnected) await mount(root, {sb, call, esc, brl});
+  } catch(e) { root.textContent = "Falha ao abrir a importação. " + e.message; }
 }
 
 /* tabela de rotas — toda tela nova entra aqui */

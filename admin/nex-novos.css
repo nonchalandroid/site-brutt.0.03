@@ -1,0 +1,104 @@
+/* Importação do Nex. O espaço disponível varia com a barra lateral do painel. */
+.nn-page {
+  container: nex / inline-size;
+  --nn-paper: #fffcf7;
+  --nn-teal: var(--petroleo-cl);
+  font-variant-numeric: tabular-nums;
+}
+.nn-page :is(.nn-head,.nn-tabs,.nn-pages,.nn-footer,.nn-bulk){
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+}
+.nn-page .nn-head {justify-content:space-between;margin-bottom:12px}
+.nn-page .nn-head h2 {font-size:clamp(21px,2vw,27px);letter-spacing:-.025em}
+.nn-page .nn-head p {margin:4px 0 0;color:var(--muted)}
+.nn-page .nn-tabs {gap:4px;border-bottom:1px solid var(--line-2);margin:16px 0 14px}
+.nn-page .nn-tabs button {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:transparent;border-radius:9px 9px 0 0;border:0;
+  color:var(--areia);padding:12px 16px;box-shadow:none;
+}
+.nn-page .nn-tabs span {padding:2px 7px;border-radius:20px;background:#4a2c1a12;font-size:12px}
+.nn-page .nn-tabs button:hover {background:#ffffff70}
+.nn-page .nn-tabs button[aria-pressed=true] {
+  color:var(--ink);background:var(--nn-paper);box-shadow:inset 0 -3px var(--ouro-cl);
+}
+.nn-page .nn-tabs [aria-pressed=true] span {background:var(--ouro-es)}
+.nn-page .nn-tools {display:grid;grid-template-columns:minmax(0,1fr) 180px 190px;gap:10px;margin:12px 0}
+.nn-page :is(input,select) {min-width:0;background-color:var(--nn-paper);font-size:14px;text-overflow:ellipsis}
+.nn-page input::placeholder {color:var(--apagado)}
+.nn-page input[type=checkbox] {width:19px;height:19px;flex:none;margin:0;accent-color:var(--nn-teal);cursor:pointer}
+.nn-page :is(button,select,input) {scroll-margin-block:100px 125px}
+.nn-page :is(button,select,input):focus-visible {outline:2px solid var(--nn-teal);outline-offset:2px}
+.nn-page .nn-status {font-size:14px;color:var(--areia);margin:10px 0}
+.nn-page .nn-feedback:not(:empty) {padding:12px 14px;background:var(--nn-paper);border-left:4px solid var(--nn-teal);border-radius:6px;margin:10px 0;overflow-wrap:anywhere}
+.nn-page :is(.nn-feedback,.nn-status):is(.err,.is-error,[role=alert]) {color:var(--danger);border-left-color:currentColor}
+.nn-page .nn-bulk {padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#f6ebdb;margin:12px 0}
+.nn-page .nn-bulk select {flex:1 1 160px;max-width:320px}
+.nn-page .nn-bulk label {margin-right:auto}
+.nn-page :is(.nn-bulk label,.nn-product,.nn-publish) {display:flex;align-items:center;gap:9px;cursor:pointer;min-height:42px;font-size:14px}
+.nn-page .nn-list:not(:empty) {background:var(--nn-paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.nn-page .nn-row {
+  display:grid;align-items:center;gap:16px;padding:13px 14px;
+  grid-template-columns:minmax(0,1fr) 115px minmax(165px,23%) auto auto;
+}
+.nn-page .nn-row.is-hidden {grid-template-columns:minmax(0,1fr) 115px auto}
+.nn-page .nn-row:first-child {border-top-left-radius:13px;border-top-right-radius:13px}
+.nn-page .nn-row:last-child {border-bottom-left-radius:13px;border-bottom-right-radius:13px}
+.nn-page .nn-row+.nn-row {border-top:1px solid var(--line)}
+@media (hover:hover) { .nn-page .nn-row:hover {background:#fbf5eb} }
+.nn-page .nn-row.is-selected {background:#eef8f6;box-shadow:inset 4px 0 var(--nn-teal)}
+.nn-page .nn-product {gap:13px;overflow-wrap:anywhere}
+.nn-page .nn-row strong {display:block;font-size:15px;line-height:1.3;font-weight:650}
+.nn-page .nn-row small {display:block;margin-top:4px;font-size:13px;color:var(--areia);line-height:1.4}
+.nn-page .nn-numbers {text-align:right;overflow-wrap:anywhere}
+.nn-page .nn-row .nn-ignore {background:transparent;box-shadow:none;border-color:transparent;color:var(--areia);padding:8px 10px;font-weight:550}
+.nn-page .nn-row .nn-ignore:hover {background:var(--ouro-es);color:var(--ink)}
+.nn-page .nn-pages {justify-content:center;gap:14px;margin:16px 0;font-size:14px}
+.nn-page .nn-footer {
+  position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;justify-content:space-between;
+  margin-top:12px;padding:12px 16px;border-radius:14px;border:1px solid var(--line-2);font-size:14px;
+  background:var(--nn-paper);box-shadow:0 4px 24px #45290c24;
+}
+.nn-page .nn-footer span {flex:1 1 150px}
+.nn-page .nn-footer button {min-height:44px}
+@container nex (max-width:820px) {
+  .nn-page .nn-row,.nn-page .nn-row.is-hidden {grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px}
+  .nn-page .nn-product {grid-column:1/3}
+  .nn-page .nn-row.is-hidden .nn-ignore {grid-column:1/-1;justify-self:end}
+  .nn-page .nn-tools {grid-template-columns:1fr 1fr}
+  .nn-page .nn-tools input {grid-column:1/-1}
+  .nn-page .nn-bulk select {max-width:none}
+}
+@container nex (max-width:560px) {
+  .nn-page .nn-tabs button {flex:1;gap:4px;font-size:13px;padding:10px 4px}
+  .nn-page .nn-tabs span {font-size:11px;padding:2px 5px}
+  .nn-page .nn-tools {gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nn-page .nn-tools input {font-size:16px}
+  .nn-page select {padding-left:8px;padding-right:24px;background-position:right 5px center}
+  .nn-page .nn-bulk {display:grid;grid-template-columns:minmax(0,1fr) auto;padding:8px 10px;gap:6px}
+  .nn-page .nn-bulk select {grid-area:2/1}
+  .nn-page .nn-bulk button:first-of-type {grid-area:2/2}
+  .nn-page .nn-bulk button {padding:8px;font-size:13px}
+  .nn-page .nn-list:not(:empty) {display:grid;gap:10px;background:none;box-shadow:none;border:0}
+  .nn-page .nn-row,.nn-page .nn-row.is-hidden {
+    grid-template-columns:minmax(0,1fr) auto;padding:12px 12px 6px;gap:7px 10px;
+    border:1px solid var(--line);border-radius:12px;background-color:var(--nn-paper);
+  }
+  .nn-page .nn-row.is-selected {background:#eef8f6}
+  .nn-page .nn-product {grid-column:1;align-items:flex-start;gap:9px}
+  .nn-page .nn-numbers {max-width:105px}
+  .nn-page .nn-row strong {font-size:14px}
+  .nn-page .nn-row small {font-size:12px}
+  .nn-page .nn-row select {grid-column:1/-1}
+  .nn-page .nn-ignore {justify-self:end}
+  .nn-page .nn-pages {gap:6px;font-size:13px}
+  .nn-page .nn-pages button {padding:8px 10px}
+  .nn-page .nn-footer {padding:10px;gap:6px;font-size:13px}
+  .nn-page .nn-footer button {flex:1 1 auto;padding:10px}
+}
+.nn-page .nn-bulk:has(#nnHide:disabled) {background:none;border-color:transparent;margin:0;padding-block:0}
+.nn-page .nn-bulk:has(#nnHide:disabled) :is(button,select){display:none}
+@container nex (max-width:560px){
+  .nn-page .nn-tabs{display:grid;grid-template-columns:1fr 1fr}
+  .nn-page .nn-bulk:has(#nnHide:disabled) label{grid-column:1/-1}
+}
