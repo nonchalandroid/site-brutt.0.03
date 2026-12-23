@@ -145,3 +145,17 @@
 .cfo-finance-track .is-target{background:#edb65a}
 .cfo-finance-track .is-projected{background:#aaa3ff}
 .cfo-finance-track .is-negative{background:#ff8899}
+
+/* Resumo da agenda financeira */
+.cfo-agent-bill-alert{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px}
+.cfo-agent-bill-alert details{flex:1 1 310px}
+.cfo-agent-bill-alert summary,#lcGraf .cfo-agenda summary{cursor:pointer;padding:10px 0;font-weight:600}
+#lcGraf .cfo-balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px;margin:12px 0 4px}
+#lcGraf .cfo-balances div{display:grid;padding:10px 14px;border-radius:10px;background:#ffffff0d;color:#e3dfd8}
+#lcGraf .cfo-balances strong{color:#ffd483;font-size:18px;font-variant-numeric:tabular-nums}
+#lcGraf .cfo-balances div+div strong{color:#8fe2b5}
+#lcGraf .cfo-agenda summary{color:#ffe4b1;font-size:14px}
+#lcGraf .cfo-chart-bill strong,#lcGraf .cfo-chart-bill-value{font-size:15px}
+#lcGraf .cfo-chart-bill p,#lcGraf .cfo-chart-bill-status{font-size:13px}
+#lcGraf .cfo-chart-bill p{color:#d6d2ca}
+#lcGraf .cfo-chart-bills>button{margin-top:4px;cursor:pointer}

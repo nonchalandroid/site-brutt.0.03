@@ -118,8 +118,8 @@ class CashPanel {
     const scenario = this.bills ? cashScenario(snapshot, this.bills, period, date) : [];
     const points = scenario.length ? scenario : history.map(r => ({ dia: r.dia, saldo: cashTotal(r) }));
     if (!points.length) { this.graph.append(el('p', 'fc-note', this.loaded ? 'Sem saldos registrados para este período. Informe o saldo de hoje para projetar compromissos futuros.' : 'Caixa indisponível: não foi possível carregar os saldos.')); return; }
-    this.graph.append(el('p', 'fc-summary', scenario.length ? `Saldo de hoje: ${money(cashTotal(snapshot))} · Após boletos até ${formatDate(points.at(-1).dia)}: ${money(points.at(-1).saldo)}` : 'Saldos efetivamente informados nos dias abaixo. Sem extrapolação entre meses.'));
-    const min = Math.min(0, ...points.map(p => p.saldo)), max = Math.max(1, ...points.map(p => p.saldo)), start = Date.parse(period + '-01'), end = Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0);
+    this.graph.append(el('p', 'fc-summary', scenario.length ? `Saldo de hoje: ${money(cashTotal(snapshot))} · Sem novas entradas, após boletos até ${formatDate(points.at(-1).dia)}: ${money(points.at(-1).saldo)}` : 'Saldos efetivamente informados nos dias abaixo. Sem extrapolação entre meses.'));
+    const min = Math.min(0, ...points.map(p => p.saldo)), max = Math.max(1, ...points.map(p => p.saldo)), start = Date.parse(points[0].dia), end = Date.parse(points.at(-1).dia);
     const x = day => 85 + (Date.parse(day) - start) / Math.max(86400000, end - start) * 790, y = value => 130 - (value - min) / (max - min) * 100;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 900 170'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', scenario.length ? 'Cenário de saldo após boletos em aberto, sem novas entradas' : 'Histórico dos saldos registrados');
     const shape = (tag, attrs, text) => { const node = document.createElementNS(svg.namespaceURI, tag); Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value)); if (text) node.textContent = text; svg.append(node); };
@@ -131,9 +131,13 @@ class CashPanel {
     }
     for (const p of points.filter((p, i) => !scenario.length || i === 0 || i === points.length - 1 || p.saldo !== points[i - 1].saldo)) shape('circle', { cx: x(p.dia), cy: y(p.saldo), r: 4, fill: '#66d6bf' });
     shape('text', { x: 85, y: 160, fill: 'currentColor', 'font-size': 12 }, formatDate(points[0].dia));
-    shape('text', { x: 875, y: 160, fill: 'currentColor', 'font-size': 12, 'text-anchor': 'end' }, formatDate(points.at(-1).dia)); this.graph.append(svg);
-    const details = el('details'), summary = el('summary', '', 'Ver valores por data'); details.append(summary);
-    for (const p of points.filter((p, i) => !scenario.length || i === 0 || i === points.length - 1 || p.saldo !== points[i - 1].saldo)) details.append(el('p', 'fc-note', `${formatDate(p.dia)} · ${money(p.saldo)}`)); this.graph.append(details);
-    this.graph.append(el('p', 'fc-note', scenario.length ? `Cenário sem novas entradas, a partir de ${formatDate(date)}. Desconta uma única vez boletos em aberto deste navegador, incluindo vencidos. Pagos já estão refletidos no saldo informado. Não inclui contas não cadastradas; não altera faturamento, lucro ou ponto de equilíbrio.` : 'Registros manuais compartilhados com a gestão. Faturamento e lucro não são saldo em caixa.'));
+    shape('text', { x: 875, y: 160, fill: 'currentColor', 'font-size': 12, 'text-anchor': 'end' }, formatDate(points.at(-1).dia));
+    const expanded = el('details', 'fc-trend');
+    expanded.append(el('summary', '', 'Gráfico e valores por data'));
+    if (points.length > 1) expanded.append(svg);
+    this.graph.append(expanded);
+    const details = el('div');
+    for (const p of points.filter((p, i) => !scenario.length || i === 0 || i === points.length - 1 || p.saldo !== points[i - 1].saldo)) details.append(el('p', 'fc-note', `${formatDate(p.dia)} · ${money(p.saldo)}`)); expanded.append(details);
+    expanded.append(el('p', 'fc-note', scenario.length ? `Cenário sem novas entradas, a partir de ${formatDate(date)}. Desconta uma única vez boletos em aberto deste navegador, incluindo vencidos. Pagos já estão refletidos no saldo informado. Não inclui contas não cadastradas; não altera faturamento, lucro ou ponto de equilíbrio.` : 'Registros manuais compartilhados com a gestão. Faturamento e lucro não são saldo em caixa.'));
   }
 }

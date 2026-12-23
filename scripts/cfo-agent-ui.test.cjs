@@ -135,6 +135,8 @@ function mockClient() {
       window.dispatchEvent(new StorageEvent('storage', { key }));
     }, { rows: stored, day: today });
     await page.waitForFunction(() => document.querySelectorAll('.cfo-chart-bill').length === 5);
+    assert.equal(await page.locator('.cfo-agenda').evaluate(e => e.open), false);
+    await page.locator('.cfo-agenda summary').click();
     assert((await page.locator('.cfo-chart-bills').innerText()).includes('Data de pagamento não registrada'));
     await page.getByLabel('Período da agenda de boletos').selectOption('todos');
     assert.equal(await page.locator('.cfo-chart-bill').count(), 6);
@@ -227,6 +229,7 @@ function mockClient() {
     }, { two: date(1), three: date(2), thirdDay: date(3), purchase: date(-10) });
     await page.reload();
     await page.locator('.cfo-agent-bill-alert').waitFor();
+    await page.locator('.cfo-agent-bill-alert summary').click();
     const notice = await page.locator('.cfo-agent-bill-alert').innerText();
     assert(notice.includes('Amanhã') && notice.includes('Vencido'));
     assert(notice.includes('vence em 2 dias') && notice.includes('vence em 3 dias') && notice.includes('vence amanhã') && !notice.includes('Distante') && !notice.includes('Hoje'));

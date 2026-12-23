@@ -705,8 +705,6 @@ details.nx-box[open]{padding-bottom:12px}
 .ov-ped-r .n code{font:500 12px var(--mono);color:var(--muted);margin-right:6px}
 .ov-ped-r .q{font-size:12px;color:var(--muted)}
 .ov-ped-r .t{grid-row:span 2;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
-.ov-atalhos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
-.ov-atalhos button{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:left;min-height:46px}
 .ov-fonte{font-size:12px;color:var(--muted-2);margin:6px 0 0}
 
 @media (prefers-reduced-motion:reduce){
@@ -1877,6 +1875,18 @@ b,strong,h1,h2,h3,h4{font-weight:700}
 @media(max-width:900px){.cb-mods{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.cb-eq{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.cb-eq .cb-op:nth-of-type(2){display:none}.cb-fim{grid-column:1/-1}}
 @media(max-width:420px){.cb-eq{grid-template-columns:1fr}.cb-op{justify-self:center}.cb-eq .cb-op:nth-of-type(2){display:block}.cb-nums b{font-size:16px}.cb-mod small{display:none}}
+
+#lcGraf .eq-term{background:#191919;--t-mut:#d6d2ca;--t-ink:#fffaf1;--t-cia:#59d5ee;box-shadow:none;border:0;padding:clamp(12px,2vw,22px)}
+#lcGraf .eq-glow,#lcGraf rect[fill="url(#eqPontos)"]{display:none}
+#lcGraf .eq-gr{stroke:#ffffff21}
+#lcGraf .eq-zero{stroke:#ffffff80;stroke-width:1.5}
+#lcGraf .eq-ax{font:500 12px var(--font)}
+#lcGraf .eq-leg2{gap:8px 18px;font-size:13px;margin:14px 0 6px}
+#lcGraf .eq-pl{stroke-width:3}
+#lcGraf .eq-eq{stroke:#59d5ee}
+#lcGraf .eq-placar b{text-shadow:none}
+#lcGraf .eq-top{align-items:center}
+#lcGraf .eq-zoom button{min-height:36px}
 </style>
 <link rel="stylesheet" href="estoque.css?v=20261121-1">
 <script src="/js/contato-loja.js?v=20261117"></script>
@@ -5676,18 +5686,18 @@ function graficoEquilibrio(o){
   const fecha = () => vend(D) >= o.equilibrio;
   const maxSim = Math.max(ritmoBase, ritmoMin) * 2.2, passoSim = maxSim > 2000 ? 50 : 10;
   box.innerHTML = `<div class="eq-h"><h4>Ponto de equilíbrio · ${esc(mesNome)} de ${ano}</h4>
-      <p class="eq-exp">É quanto a loja precisa <b>vender no mês para não ter prejuízo</b>: com margem de ${pctBR(o.margem || 0)}, cada R$ 100 vendidos deixam ${brlM(o.margem || 0)} de lucro bruto, e esse lucro tem que pagar os custos do mês (${brl0(o.custo)}). Isso acontece quando as vendas chegam a <b>${brl0(o.equilibrio)}</b>. Vendeu menos, fecha no prejuízo; a margem das vendas seguintes aumenta o resultado.</p>
-      ${real ? `<p class="eq-exp">Linha cheia = <b>vendas reais</b> do Nex até ${dataC(L)}; tracejada = projeção no ritmo de ${brl0(ritmoBase)}/dia${temFat ? " (faturamento digitado ÷ dias do mês)" : " (média real do mês)"}, usando o movimento dos últimos 3 meses. A loja abre todos os dias; dias da semana sem histórico positivo usam peso médio como hipótese.</p>` : ""}</div>
+      <p class="eq-exp">Com margem de ${pctBR(o.margem || 0)}, a loja precisa vender <b>${brl0(o.equilibrio)}</b> para cobrir ${brl0(o.custo)} em custos.</p>
+      ${real ? `<p class="eq-exp">Vendas reais até ${dataC(L)}. A linha tracejada projeta ${brl0(ritmoBase)}/dia ${temFat ? "com base no faturamento informado" : "pela média do mês"} e considera o movimento dos últimos 3 meses.</p>` : ""}</div>
     <div class="eq-term">
       <div class="eq-relogio"><i aria-hidden="true"></i><span class="eq-rel-t"></span><small>horário de Brasília</small></div>
       <div class="eq-top">
         <div class="eq-placar" aria-live="polite">
           <div class="eq-pb"><div class="eq-pc"><small class="eq-lv">Vendas · faturamento acumulado</small><b class="eq-pv"></b></div>
-          <div class="eq-pc"><small class="eq-lr">Resultado · P&amp;L (lucro ou prejuízo)</small><b class="eq-pr"></b><span class="eq-pf"></span></div></div></div>
+          <div class="eq-pc"><small class="eq-lr">Lucro ou prejuízo</small><b class="eq-pr"></b><span class="eq-pf"></span></div></div></div>
         <div class="eq-zoom" role="group" aria-label="Período do gráfico">${[["mes","Mês"],["ate","Até hoje"],["dep","Daqui pra frente"],["meses","3 meses"]].map(([k, t]) => `<button type="button" data-eq-zoom="${k}" aria-pressed="${k === "mes"}">${t}</button>`).join("")}</div>
       </div>
       <div class="eq-chips"></div>
-      <div class="eq-leg2" aria-hidden="true"><span><i class="l-v"></i>Vendas (faturamento)</span><span><i class="l-p"></i>P&amp;L (lucro / prejuízo)</span><span><i class="l-e"></i>Ponto de equilíbrio</span></div>
+      <div class="eq-leg2" aria-hidden="true"><span><i class="l-v"></i>Vendas</span><span><i class="l-p"></i>Lucro ou prejuízo</span><span><i class="l-e"></i>Ponto de equilíbrio</span></div>
       <div class="eq-graf" role="img"></div>
       <div class="eq-3m" hidden></div>
       <div class="eq-sim">
@@ -5708,7 +5718,7 @@ function graficoEquilibrio(o){
     /* a data do dia apontado entra no próprio rótulo (sem linha extra: o gráfico não pula); no "agora" a data está no relógio */
     const quando = agora ? "" : ` até ${dataC(d)}${d === hoje ? " · hoje" : d > (real ? L : hoje) ? " · projeção" : ""}`;
     term.querySelector(".eq-lv").textContent = agora ? (L ? "Vendas importadas até " + dataC(L) : "Sem vendas importadas") : "Vendas" + quando;
-    term.querySelector(".eq-lr").textContent = agora ? "Resultado · P&L (lucro ou prejuízo)" : "Resultado (P&L)" + quando;
+    term.querySelector(".eq-lr").textContent = agora ? "Lucro ou prejuízo" : "Resultado" + quando;
     term.querySelector(".eq-pv").textContent = brl0(v);
     /* P&L até o momento: (vendas × margem) − custos do mês (fixos + dia a dia). Antes do equilíbrio é prejuízo. */
     const pr = term.querySelector(".eq-pr"); pr.className = "eq-pr " + (res >= 0 ? "up" : "dn");
@@ -5737,7 +5747,7 @@ function graficoEquilibrio(o){
 
   const desenha = () => {
     const [a, b] = dominio(), de = dEq(), dx = Math.min(D, Math.max(1, de));
-    const W = Math.max(280, Math.round(alvo.clientWidth || 600)), H = W < 520 ? 230 : 280, P = { l: 52, r: 14, t: 18, b: 30 };
+    const W = Math.max(280, Math.round(alvo.clientWidth || 600)), H = W < 520 ? 260 : 310, P = { l: 52, r: 14, t: 18, b: 30 };
     /* eixo único em R$: vendas acumuladas (≥ 0) e P&L acumulado (começa negativo = custos do mês) */
     const minY = Math.min(0, resultado(a)) * 1.15, maxY = Math.max(vend(b), o.equilibrio, resultado(b)) * 1.12;
     const x = d => P.l + ((d - a) / Math.max(1, b - a)) * (W - P.l - P.r), y = v => P.t + (maxY - v) / (maxY - minY) * (H - P.t - P.b);
@@ -6123,16 +6133,10 @@ async function renderVisao(){
         <section class="ov-box"><div class="ov-box-h"><h3>Pendências prioritárias</h3><small class="ov-fonte">Atualiza automaticamente</small></div><div class="ov-todo" id="ovTodo"><div class="loading">Verificando…</div></div></section>
         <section class="ov-box"><div class="ov-box-h"><h3>Últimos pedidos online</h3><button class="btn-ghost btn-sm" data-ir="pedidos">Ver todos</button></div><div class="ov-ped" id="ovPed"><div class="loading">Carregando…</div></div></section>
       </div>
-      <section class="ov-box"><div class="ov-box-h"><h3>Ações rápidas</h3><small class="ov-fonte">Rotinas do dia a dia</small></div><div class="ov-atalhos">
-        <button class="btn-gold" id="ovNovo">${ic("plus")} Novo produto</button>
-        <button class="btn-ghost" data-ir="home">${ic("search")} Bipar ou buscar produto</button>
-        <button class="btn-ghost" data-ir="pedidos">${ic("bag")} Ver pedidos online</button>
-      </div></section>
     </div>`;
   bindTopbar(); desenhaNotif();
   const irPara = r => { if(r === "fotos") window.__fotosAlvos = null; go(r); };
   app.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => irPara(b.dataset.ir));
-  $("#ovNovo").onclick = () => openNewProduct();
   $("#ovAtualiza").onclick = () => { navCont.t = 0; renderVisao(); };
 
   const cont = q => q.then(r => r.error ? null : (r.count || 0)).catch(() => null);

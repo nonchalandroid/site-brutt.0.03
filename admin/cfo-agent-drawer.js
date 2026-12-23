@@ -87,14 +87,16 @@ export class CfoAgentDrawer {
       if (localStorage.getItem(dismissKey) === signature) return;
       ensureStyles();
       const alert = element('section', 'cfo-agent-bill-alert'); alert.setAttribute('role', 'status'); alert.setAttribute('aria-label', 'Aviso de vencimento de boletos');
-      alert.append(element('strong', '', `${due.length} boleto${due.length === 1 ? '' : 's'}: em aberto vencidos ou a vencer em até 3 dias • ${money(due.reduce((sum, b) => sum + b.valor, 0))}`));
+      const notice = element('details');
+      const late = due.filter(b => b.dataVencimento < today()).length;
+      notice.append(element('summary', '', `Boletos · ${late} em atraso · ${due.length - late} com vencimento em até 3 dias · ${money(due.reduce((sum, b) => sum + b.valor, 0))}`));
       const list = element('ul', '');
       for (const b of due) {
         const days = (Date.parse(b.dataVencimento) - now) / 86400000;
         const when = days < 0 ? 'vencido' : days === 0 ? 'vence hoje' : days === 1 ? 'vence amanhã' : `vence em ${days} dias`;
         list.append(element('li', '', `${b.fornecedor} • ${money(b.valor)} • ${b.dataVencimento.split('-').reverse().join('/')} (${when})`));
       }
-      alert.append(list);
+      notice.append(list); alert.append(notice);
       const view = element('button', '', 'Ver boletos'); view.type = 'button'; view.onclick = () => { this.open(options); this.instance.selectView('contas'); this.instance.boletosBlock.open = true; };
       const dismiss = element('button', '', 'Dispensar por hoje'); dismiss.type = 'button'; dismiss.onclick = () => { try { localStorage.setItem(dismissKey, signature); alert.remove(); } catch { dismiss.textContent = 'Não foi possível salvar a dispensa'; } };
       alert.append(view, dismiss); container.querySelector('#ovLucro')?.before(alert);
@@ -112,6 +114,8 @@ export class CfoAgentDrawer {
     if (panel?.dataset.signature === signature) return;
     ensureStyles();
     if (!panel) { panel = element('section', 'cfo-chart-bills'); panel.setAttribute('aria-label', 'Agenda de boletos no contexto financeiro'); term.append(panel); }
+    const agenda = element('details', 'cfo-agenda');
+    agenda.open = !!panel.querySelector('.cfo-agenda')?.open;
     panel.dataset.signature = signature; panel.dataset.mode = mode; panel.replaceChildren();
     const heading = element('div', 'cfo-chart-bills-heading'); heading.append(element('h4', '', 'Agenda de boletos'));
     const filter = element('select', ''); filter.setAttribute('aria-label', 'Período da agenda de boletos');
@@ -119,7 +123,14 @@ export class CfoAgentDrawer {
     filter.onchange = () => { panel.dataset.mode = filter.value; this.renderChartBills(); }; heading.append(filter); panel.append(heading);
     const visible = rows.filter(b => mode === 'todos' || b.dataVencimento.startsWith(period) || b.pagoEm?.startsWith(period));
     const sum = status => visible.filter(b => b.status === status).reduce((s, b) => s + Math.round(b.valor * 100), 0) / 100;
-    panel.append(element('p', 'cfo-chart-totals', `Em aberto: ${money(sum('aberto'))} • Pagos: ${money(sum('pago'))}`));
+    const totals = element('div', 'cfo-balances');
+    for (const [status, label] of [['aberto','Em aberto'],['pago','Pagos']]) {
+      const item = element('div');
+      item.append(element('span','',label), element('strong','',money(sum(status))));
+      totals.append(item);
+    }
+    panel.append(totals);
+    agenda.append(element('summary', '', `Detalhes dos boletos (${visible.length})`));
     const list = element('div', 'cfo-chart-bill-list');
     const dateFor = b => b.status === 'pago' && b.pagoEm?.startsWith(period) ? b.pagoEm : b.dataVencimento;
     const format = date => date.split('-').reverse().join('/');
@@ -135,9 +146,9 @@ export class CfoAgentDrawer {
       } list.append(group);
     }
     if (!visible.length) list.append(element('p', '', 'Nenhum boleto cadastrado neste período.'));
-    panel.append(list);
-    if (mode === 'mes' && rows.length > visible.length) panel.append(element('p', 'cfo-chart-note', `${rows.length - visible.length} registro(s) fora deste mês. Selecione Todos os boletos para consultar.`));
-    panel.append(element('p', 'cfo-chart-note', 'Registros manuais deste navegador. Datas e situação dos boletos não alteram as linhas de faturamento, P&L ou equilíbrio; atingir o equilíbrio não confirma quitação.'));
+    agenda.append(list); panel.append(agenda);
+    if (mode === 'mes' && rows.length > visible.length) agenda.append(element('p', 'cfo-chart-note', `${rows.length - visible.length} registro(s) fora deste mês. Selecione Todos os boletos para consultar.`));
+    agenda.append(element('p', 'cfo-chart-note', 'Boletos salvos neste navegador. Os pagamentos não alteram o gráfico de resultado.'));
     const manage = element('button', '', 'Gerenciar boletos'); manage.type = 'button'; manage.onclick = () => { this.open(options); this.instance.selectView('contas'); }; panel.append(manage);
   }
   static open(options) {
