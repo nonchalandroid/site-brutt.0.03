@@ -158,6 +158,7 @@ function listaDePagina(j: any): { produtos: any[]; formatoOk: boolean } {
   const principal = candidatos.reduce((m, a) => (a.length > m.length ? a : m));
   return { produtos: principal, formatoOk: principal.every(ehProduto) };
 }
+const TAMANHO_PAGINA = 2000;
 async function nexTodos(cfg: Record<string, string>, stockControl: boolean, buscarNovos = false): Promise<ListaNex> {
   const cru: any[] = [];
   const recebidos = new Set<string>();
@@ -167,7 +168,7 @@ async function nexTodos(cfg: Record<string, string>, stockControl: boolean, busc
     const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
     let r: Response; try {
       r = await fetch(cfg.nex_url, { method: "POST", signal: c.signal, headers: { "Content-Type": "application/json", "shop-code": cfg.nex_shop_code, client: cfg.nex_client, token: cfg.nex_token },
-        body: JSON.stringify({ filter: { category: "", subCategory: "", search: "", lowStock: false, stockControl, sort: { ProductName: 1 }, page, perPage: 600, onlyPromo: false, sortFilter: "" } }) });
+        body: JSON.stringify({ filter: { category: "", subCategory: "", search: "", lowStock: false, stockControl, sort: { ProductName: 1 }, page, perPage: TAMANHO_PAGINA, onlyPromo: false, sortFilter: "" } }) });
     } finally { clearTimeout(t); }
     if (!r.ok) throw new Error(`Nex respondeu ${r.status} na página ${page}`);
     const json: any = await r.json();
@@ -177,14 +178,16 @@ async function nexTodos(cfg: Record<string, string>, stockControl: boolean, busc
     if (!formatoOk) { motivo = `página ${page} com itens fora do formato esperado (sem ProductCode/ProductName)`; break; }
     const chaves = produtos.map(o => String(o.ProductCode ?? "") + "|" + String(o.ProductName ?? ""));
     const repetidos = chaves.filter(k => recebidos.has(k)).length;
-    // O Nex ignora o número da página: a página 2 volta IGUAL à 1 (visto em 19/10/2026, 600 itens). Repetição inteira da
-    // página anterior = fim da lista (a lista é a que já veio); repetição parcial continua sendo erro de integridade.
-    if (repetidos > 0 && repetidos === chaves.length && chaves.join("\n") === ultimaPagina) break;
+    // O Nex pode ignorar page. Uma repetição no limite pode esconder o restante do catálogo.
+    if (repetidos > 0 && repetidos === chaves.length && chaves.join("\n") === ultimaPagina) {
+      if (produtos.length >= TAMANHO_PAGINA) motivo = "página cheia repetida pelo Nex, catálogo possivelmente cortado";
+      break;
+    }
     if (repetidos > 0) { motivo = `página ${page} repete ${repetidos} itens já recebidos`; break; }
     ultimaPagina = chaves.join("\n");
     chaves.forEach(k => recebidos.add(k));
     cru.push(...produtos);
-    if (!produtos.length || (!buscarNovos && produtos.length < 600)) break;   // fim visto, mas NÃO comprovado (ver completa=false)
+    if (!produtos.length || (!buscarNovos && produtos.length < TAMANHO_PAGINA)) break;   // fim visto, mas NÃO comprovado (ver completa=false)
     if (page === 20) motivo = "chegou ao limite de 20 páginas com a última não vazia; a lista pode estar cortada";
   }
   const campo = cfg.nex_online_field?.trim();

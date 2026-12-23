@@ -23,6 +23,7 @@ const resp = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
   if (u.host === "nex.test") {
     eventos.push("nex");
     const page = JSON.parse(init.body).filter.page;
+    assert.equal(JSON.parse(init.body).filter.perPage,2000);
     if (nexResposta) return nexResposta(page);
     return resp({ data: { list: page === 1 ? nexLista : [] } });
   }
@@ -57,8 +58,8 @@ const itensDe = (nota: string) => rpcs.filter(r => r.nota === nota).flatMap(r =>
 const idsDe = (nota: string) => itensDe(nota).map(x => x.id);
 const cru = (n: number, pfx: string, est: any = 3) =>
   Array.from({ length: n }, (_, i) => ({ ProductCode: `${pfx}${i}`, ProductName: `Item ${pfx} ${i}`, BarCode: null, CurrentStock: est, SalePrice: 10 }));
-/** os 120 associados + 480 avulsos = 600 itens (página cheia) */
-const pagina600 = () => [...nexLista, ...cru(480, "Z", 3)];
+/** os 120 associados + 1880 avulsos = 2000 itens (página cheia) */
+const pagina2000 = () => [...nexLista, ...cru(1880, "Z", 3)];
 const pagina = (lista: any[]) => resp({ data: { list: lista } });
 const primeiroRpc = () => eventos.indexOf("rpc");
 const ultimaLeitura = () => eventos.lastIndexOf("nex");
@@ -84,34 +85,38 @@ assert.equal(idsDe("Sync Nex: sem par no Nex").includes("semPar"), false, "nex-*
 assert.match(r.alerta_sem_par, /zeragem suspensa/);
 ok("nex-* sem correspondência não zera: fim da lista não comprovado");
 
-// 3) página vazia após 600 itens é AMBÍGUA: ajustes válidos continuam; zeramento de nex-* continua suspenso
+// 3) página vazia após 2000 itens é AMBÍGUA: ajustes válidos continuam; zeramento de nex-* continua suspenso
 base(); nexLista[0].CurrentStock = 2;
 prods.push({ id: "semPar", site_product_id: "nex-semPar", name: "Sem par", ean: null, stock: 50, price: 8, promo_price: null, is_active: true });
-const lista600 = pagina600();
-nexResposta = (p) => (p === 1 ? pagina(lista600) : pagina([]));
+const lista2000 = pagina2000();
+nexResposta = (p) => (p === 1 ? pagina(lista2000) : pagina([]));
 r = await roda();
 assert.equal(r.ok, true, "fim ambíguo não é erro de integridade");
-assert.equal(r.resumo.nex_total, 600);
+assert.equal(r.resumo.nex_total, 2000);
 assert.deepEqual(itensDe("Sync Nex").find(x => x.id === "p0"), { id: "p0", stock: 2, price: 10, promo: null }, "ajuste com valor informado pelo NEX continua");
-assert.equal(idsDe("Sync Nex: sem par no Nex").includes("semPar"), false, "página vazia após 600 não autoriza zerar nex-*");
-ok("fim ambíguo (página vazia após 600): ajustes continuam, zeramento suspenso");
+assert.equal(idsDe("Sync Nex: sem par no Nex").includes("semPar"), false, "página vazia após 2000 não autoriza zerar nex-*");
+ok("fim ambíguo (página vazia após 2000): ajustes continuam, zeramento suspenso");
 
-// 4a) o Nex ignora a página e devolve a MESMA lista de novo: é o fim da lista (ajustes seguem, zeramento suspenso)
-base(); nexLista[0].CurrentStock = 2;
-prods.push({ id: "semPar", site_product_id: "nex-semPar", name: "Sem par", ean: null, stock: 50, price: 8, promo_price: null, is_active: true });
-const repetida = pagina600();
-nexResposta = (p) => pagina(repetida);
+// 4a) Uma página cheia repetida pode ocultar produtos.
+base();
+const repetida = pagina2000();
+nexResposta = () => pagina(repetida);
 r = await roda();
-assert.equal(r.ok, true, "página igual à anterior = fim da lista, não erro");
-assert.equal(r.resumo.nex_total, 600);
-assert.deepEqual(itensDe("Sync Nex").find(x => x.id === "p0"), { id: "p0", stock: 2, price: 10, promo: null }, "ajuste com valor do Nex continua");
-assert.equal(idsDe("Sync Nex: sem par no Nex").includes("semPar"), false, "lista repetida não autoriza zerar nex-*");
-ok("Nex ignora a página (página 2 = página 1): ajustes continuam, zeramento suspenso");
+assert.equal(r.ok,false);
+assert.equal(rpcs.length,0);
+assert.match(logs.at(-1).erro,/página cheia repetida/);
+ok("página cheia repetida bloqueia gravação");
+
+base();
+const catalogo = [...nexLista,...cru(1077,"F")];
+nexResposta = () => pagina(catalogo);
+assert.equal((await roda()).resumo.nex_total,1197);
+ok("catálogo com mais de 600 itens cabe na primeira consulta");
 
 // 4b) repetição PARCIAL: nada é gravado, nem o ajuste válido nem o zeramento
 base(); nexLista[0].CurrentStock = 2;
 prods.push({ id: "semPar", site_product_id: "nex-semPar", name: "Sem par", ean: null, stock: 50, price: 8, promo_price: null, is_active: true });
-const p1r = pagina600(), p2r = [...p1r.slice(0, 10), ...cru(590, "R", 3)];
+const p1r = pagina2000(), p2r = [...p1r.slice(0, 10), ...cru(1990, "R", 3)];
 nexResposta = (p) => (p === 1 ? pagina(p1r) : p === 2 ? pagina(p2r) : pagina([]));
 r = await roda();
 assert.equal(r.ok, false); assert.equal(rpcs.length, 0, "página parcialmente repetida: zero gravações");
@@ -120,7 +125,7 @@ ok("página parcialmente repetida: nenhuma gravação, nem ajuste nem zeramento"
 
 // 5) falha HTTP na página 3: páginas anteriores não são gravadas
 base(); nexLista[0].CurrentStock = 2;
-const p1 = pagina600(), p2 = cru(600, "B", 3);
+const p1 = pagina2000(), p2 = cru(2000, "B", 3);
 nexResposta = (p) => (p === 1 ? pagina(p1) : p === 2 ? pagina(p2) : resp({ erro: "x" }, 500));
 r = await roda();
 assert.equal(r.ok, false); assert.equal(rpcs.length, 0, "falha na página 3: nada gravado das páginas 1 e 2");
@@ -129,7 +134,7 @@ ok("falha HTTP em página posterior: nenhuma gravação parcial");
 
 // 6) formato inválido: itens sem ProductCode/ProductName não viram fim de lista silencioso
 base(); nexLista[0].CurrentStock = 2;
-nexResposta = (p) => (p === 1 ? pagina(pagina600()) : resp({ data: { list: [{ outro: 1 }, { outro: 2 }] } }));
+nexResposta = (p) => (p === 1 ? pagina(pagina2000()) : resp({ data: { list: [{ outro: 1 }, { outro: 2 }] } }));
 r = await roda();
 assert.equal(r.ok, false); assert.equal(rpcs.length, 0, "formato inválido: zero gravações");
 assert.match(logs[logs.length - 1].erro, /formato esperado/);
@@ -137,12 +142,12 @@ ok("itens sem campos esperados bloqueiam o ciclo (não viram fim de lista)");
 
 // 7) resposta malformada ou sem lista: zero gravações
 base();
-nexResposta = (p) => (p === 1 ? pagina(pagina600()) : resp("texto"));
+nexResposta = (p) => (p === 1 ? pagina(pagina2000()) : resp("texto"));
 r = await roda();
 assert.equal(r.ok, false); assert.equal(rpcs.length, 0);
 assert.match(logs[logs.length - 1].erro, /inválida na página 2/);
 base();
-nexResposta = (p) => (p === 1 ? pagina(pagina600()) : resp({ erro: "sem lista" }));
+nexResposta = (p) => (p === 1 ? pagina(pagina2000()) : resp({ erro: "sem lista" }));
 r = await roda();
 assert.equal(r.ok, false); assert.equal(rpcs.length, 0);
 assert.match(logs[logs.length - 1].erro, /sem lista de produtos/);
@@ -150,7 +155,7 @@ ok("resposta malformada ou sem lista: zero gravações");
 
 // 8) teto de 20 páginas com a última cheia: zero gravações
 base(); nexLista[0].CurrentStock = 2;
-nexResposta = (p) => (p === 1 ? pagina(pagina600()) : pagina(cru(600, "T" + p + "-", 3)));
+nexResposta = (p) => (p === 1 ? pagina(pagina2000()) : pagina(cru(2000, "T" + p + "-", 3)));
 r = await roda();
 assert.equal(r.ok, false); assert.equal(rpcs.length, 0);
 assert.match(logs[logs.length - 1].erro, /limite de 20 páginas/);
@@ -205,11 +210,11 @@ ok("CurrentStock: ausente/null/vazio/inválido/negativo = desconhecido; zero vá
 
 // 13) nenhuma gravação antes da validação integral: todas as leituras do NEX precedem a primeira gravação
 base(); nexLista[0].CurrentStock = 2;
-nexResposta = (p) => (p === 1 ? pagina(pagina600()) : pagina([]));
+nexResposta = (p) => (p === 1 ? pagina(pagina2000()) : pagina([]));
 await roda();
 assert.ok(primeiroRpc() === -1 || ultimaLeitura() < primeiroRpc(), "todas as páginas lidas antes da primeira gravação");
 base(); nexLista[0].CurrentStock = 2;
-nexResposta = (p) => (p === 1 ? pagina(pagina600()) : p === 2 ? pagina(cru(600, "B", 3)) : resp({ erro: "x" }, 500));
+nexResposta = (p) => (p === 1 ? pagina(pagina2000()) : p === 2 ? pagina(cru(2000, "B", 3)) : resp({ erro: "x" }, 500));
 await roda();
 assert.equal(primeiroRpc(), -1, "falha em página posterior: nenhuma gravação");
 ok("nenhuma gravação antes da validação integral das páginas");
