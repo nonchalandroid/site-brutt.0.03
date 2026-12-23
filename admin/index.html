@@ -1479,8 +1479,8 @@ svg.v-pago .eq-cruza .eq-pt{transform:scale(1.7)}
 /* o terminal é para tocar e arrastar: nada de selecionar texto nem menu de copiar/lupa do iPhone (o simulador continua funcionando) */
 .eq-term,.eq-term *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* ===== terminal do ponto de equilíbrio (13/10/2026): painel escuro, neon, placar, zoom e simulador =====
-   Cores: dourado→amarelo = vendas; ciano = equilíbrio; verde = lucro (▲); rosa = prejuízo (▼). Texto sempre claro. */
-.eq-term{--t-bg:#140d1c;--t-ink:#f5f3ff;--t-mut:#b9b3cc;--t-line:rgba(255,255,255,.10);--t-ouro:#f59e0b;--t-cia:#06b6d4;--t-ok:#34d399;--t-neg:#fb7185;
+   Cores: dourado→amarelo = vendas; ciano = equilíbrio; lilás = lucro (▲); rosa = prejuízo (▼). Texto sempre claro. */
+.eq-term{--t-bg:#140d1c;--t-ink:#f5f3ff;--t-mut:#b9b3cc;--t-line:rgba(255,255,255,.10);--t-ouro:#f59e0b;--t-cia:#59d5ee;--t-ok:#b9a1ff;--t-neg:#fb7185;
   position:relative;margin-top:10px;padding:14px 14px 12px;border-radius:18px;color:var(--t-ink);overflow:hidden;
   background:radial-gradient(120% 90% at 0% 0%,rgba(245,158,11,.20),transparent 55%),radial-gradient(90% 80% at 100% 100%,rgba(6,182,212,.18),transparent 60%),var(--t-bg);
   border:1px solid rgba(245,158,11,.35);box-shadow:0 18px 50px -24px rgba(20,13,28,.75),inset 0 1px 0 rgba(255,255,255,.06)}
@@ -1507,12 +1507,12 @@ svg.v-pago .eq-cruza .eq-pt{transform:scale(1.7)}
 .eq-term .eq-c-pago i{background:var(--t-ok);border-color:var(--t-bg);box-shadow:0 0 0 1px var(--t-ok)}.eq-term .eq-c-pago b{color:var(--t-ok)}
 .eq-term .eq-c-neg{color:var(--t-neg);border-color:rgba(251,113,133,.4);cursor:default}
 .eq-term .eq-chip[aria-pressed=true]{background:rgba(6,182,212,.14);border-color:var(--t-cia);box-shadow:0 0 18px -4px rgba(6,182,212,.7)}
-.eq-term .eq-c-pago[aria-pressed=true]{background:rgba(52,211,153,.14);border-color:var(--t-ok);box-shadow:0 0 18px -4px rgba(52,211,153,.7)}
+.eq-term .eq-c-pago[aria-pressed=true]{background:rgba(185,161,255,.14);border-color:var(--t-ok);box-shadow:0 0 18px -4px rgba(185,161,255,.7)}
 .eq-term .eq-graf{background:none;border:0;box-shadow:none;padding:0;touch-action:pan-y}
 .eq-term .eq-gr{stroke:rgba(255,255,255,.07)}
 .eq-term .eq-ax{fill:var(--t-mut);font:500 11px var(--mono)}
 .eq-term .eq-futuro{fill:rgba(255,255,255,.035)}
-.eq-term .eq-a-pos{fill:url(#eqVerde)}.eq-term .eq-a-neg{fill:url(#eqVerm)}
+.eq-term .eq-a-pos{fill:url(#eqLucro)}.eq-term .eq-a-neg{fill:url(#eqVerm)}
 .eq-term .eq-glow{stroke:#f59e0b;stroke-width:9;opacity:.55}
 .eq-term .eq-v{stroke:url(#eqLinha);stroke-width:3.5}
 .eq-term .eq-eq{stroke:var(--t-cia);stroke-width:2;stroke-dasharray:7 5;opacity:.95}
@@ -1530,8 +1530,8 @@ svg.v-pago .eq-cruza .eq-pt{transform:scale(1.7)}
 .eq-sim label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:600 13px var(--font);color:var(--t-mut)}
 .eq-sv{font:800 18px var(--mono);color:#fde047;white-space:nowrap}
 .eq-sim input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:8px 0 4px;background:none;cursor:pointer}
-.eq-sim input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,#fb7185,#f59e0b 45%,#34d399)}
-.eq-sim input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:linear-gradient(90deg,#fb7185,#f59e0b 45%,#34d399)}
+.eq-sim input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,#fb7185,#f59e0b 45%,#b9a1ff)}
+.eq-sim input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:linear-gradient(90deg,#fb7185,#f59e0b 45%,#b9a1ff)}
 .eq-sim input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;border:4px solid #f59e0b;box-shadow:0 0 0 6px rgba(245,158,11,.25),0 4px 12px rgba(0,0,0,.4)}
 .eq-sim input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid #f59e0b;box-shadow:0 0 0 6px rgba(245,158,11,.25)}
 .eq-sim input[type=range]:focus-visible{outline:2px solid var(--t-cia);outline-offset:4px;border-radius:8px}
@@ -1548,22 +1548,22 @@ svg.v-pago .eq-cruza .eq-pt{transform:scale(1.7)}
 .eq-term.simulando .eq-sim{border-color:rgba(253,224,71,.55);background:rgba(253,224,71,.07)}
 /* relógio de Brasília ao vivo */
 .eq-relogio{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 12px var(--mono);color:#fff;letter-spacing:.02em;text-transform:uppercase}
-.eq-relogio i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:eqVivo 1.6s ease-out infinite}
+.eq-relogio i{width:8px;height:8px;border-radius:50%;background:#b9a1ff;box-shadow:0 0 0 0 rgba(185,161,255,.6);animation:eqVivo 1.6s ease-out infinite}
 .eq-relogio small{font:500 11px var(--font);color:var(--t-mut);text-transform:none;letter-spacing:0}
 @keyframes eqVivo{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
 @media(max-width:480px){.eq-pv{font-size:26px}.eq-zoom{width:100%}.eq-zoom button{flex:1;padding:0 6px}.eq-term{padding:12px 10px}
   .eq-relogio{flex-wrap:wrap;row-gap:2px}}
 @media(hover:hover) and (pointer:fine){.eq-zoom button:hover{color:#fff}}
 /* P&L (lucro/prejuízo acumulado) e legenda das séries */
-.eq-term .eq-pl{fill:none;stroke-width:2.5;stroke-linecap:round}.eq-term .eq-pl.neg{stroke:#fb7185}.eq-term .eq-pl.pos{stroke:#34d399}
+.eq-term .eq-pl{fill:none;stroke-width:2.5;stroke-linecap:round}.eq-term .eq-pl.neg{stroke:#fb7185}.eq-term .eq-pl.pos{stroke:#b9a1ff}
 .eq-term .eq-zero{stroke:rgba(255,255,255,.35);stroke-width:1.2}
-.eq-term .eq-cv{stroke:#34d399;stroke-width:1;stroke-dasharray:2 3;opacity:.7}
-.eq-term .eq-cp2{fill:#fb7185;stroke:#fff;stroke-width:2;transition:cx .12s,cy .12s}.eq-term .eq-cp2.lucro{fill:#34d399}
+.eq-term .eq-cv{stroke:#b9a1ff;stroke-width:1;stroke-dasharray:2 3;opacity:.7}
+.eq-term .eq-cp2{fill:#fb7185;stroke:#fff;stroke-width:2;transition:cx .12s,cy .12s}.eq-term .eq-cp2.lucro{fill:#b9a1ff}
 .eq-leg2{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 4px;font:600 12px var(--font);color:var(--t-mut)}
 .eq-leg2 span{display:inline-flex;align-items:center;gap:6px}
 .eq-leg2 i{display:inline-block;width:18px;height:0;border-top:3px solid #f59e0b;border-radius:2px}
-.eq-leg2 i.l-p{border-top:3px solid #34d399;box-shadow:-9px 0 0 -0px transparent;background:none;border-image:linear-gradient(90deg,#fb7185 50%,#34d399 50%) 1}
-.eq-leg2 i.l-e{border-top:2px dashed #06b6d4}
+.eq-leg2 i.l-p{border-top:3px solid #b9a1ff;box-shadow:-9px 0 0 -0px transparent;background:none;border-image:linear-gradient(90deg,#fb7185 50%,#b9a1ff 50%) 1}
+.eq-leg2 i.l-e{border-top:2px dashed var(--t-cia)}
 .eq-term .eq-chip svg{width:16px;height:16px;flex:none;color:#06b6d4}
 @media(max-width:480px){.eq-term .eq-chip svg{display:none}}
 @media(max-width:480px){.eq-sim label{flex-direction:column;align-items:flex-start;gap:2px}.eq-sv{font-size:20px}}
@@ -1819,7 +1819,7 @@ b,strong,h1,h2,h3,h4{font-weight:700}
 .eq3-leg span{display:inline-flex;align-items:center;gap:6px}
 .eq3-leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
 .eq3-leg i.jv,.eq3-jv{fill:rgba(251,113,133,.14);background:rgba(251,113,133,.45)}
-.eq3-leg i.jg,.eq3-jg{fill:rgba(52,211,153,.14);background:rgba(52,211,153,.5)}
+.eq3-leg i.jg,.eq3-jg{fill:rgba(185,161,255,.14);background:rgba(185,161,255,.5)}
 .eq3-leg i.ja,.eq3-ja{fill:rgba(245,158,11,.10);background:rgba(245,158,11,.45)}
 .eq3-g{width:100%;overflow:hidden;touch-action:pan-y}
 .eq3-g svg{display:block;width:100%;height:auto}
@@ -1827,8 +1827,8 @@ b,strong,h1,h2,h3,h4{font-weight:700}
 .eq3-l.proj{stroke-dasharray:6 5;opacity:.9}
 .eq3-mes{fill:var(--t-ink);font:700 12px var(--font);text-transform:uppercase;letter-spacing:.06em}
 .eq3-div{stroke:rgba(255,255,255,.25);stroke-width:1}
-.eq3-cart line{stroke:#34d399;stroke-width:1.5;stroke-dasharray:3 4}
-.eq3-cart circle{fill:#0d2a20;stroke:#34d399;stroke-width:1.5}
+.eq3-cart line{stroke:#b9a1ff;stroke-width:1.5;stroke-dasharray:3 4}
+.eq3-cart circle{fill:#211a35;stroke:#b9a1ff;stroke-width:1.5}
 .eq3-cart text{font-size:12px}
 .eq-3m .eq-cl{stroke:rgba(255,255,255,.55);stroke-width:1}
 .eq-3m .eq-cp{fill:#f59e0b;stroke:#140d1c;stroke-width:2}
@@ -1876,17 +1876,11 @@ b,strong,h1,h2,h3,h4{font-weight:700}
 @media(max-width:640px){.cb-eq{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.cb-eq .cb-op:nth-of-type(2){display:none}.cb-fim{grid-column:1/-1}}
 @media(max-width:420px){.cb-eq{grid-template-columns:1fr}.cb-op{justify-self:center}.cb-eq .cb-op:nth-of-type(2){display:block}.cb-nums b{font-size:16px}.cb-mod small{display:none}}
 
-#lcGraf .eq-term{background:#191919;--t-mut:#d6d2ca;--t-ink:#fffaf1;--t-cia:#59d5ee;box-shadow:none;border:0;padding:clamp(12px,2vw,22px)}
-#lcGraf .eq-glow,#lcGraf rect[fill="url(#eqPontos)"]{display:none}
-#lcGraf .eq-gr{stroke:#ffffff21}
-#lcGraf .eq-zero{stroke:#ffffff80;stroke-width:1.5}
-#lcGraf .eq-ax{font:500 12px var(--font)}
-#lcGraf .eq-leg2{gap:8px 18px;font-size:13px;margin:14px 0 6px}
-#lcGraf .eq-pl{stroke-width:3}
-#lcGraf .eq-eq{stroke:#59d5ee}
-#lcGraf .eq-placar b{text-shadow:none}
-#lcGraf .eq-top{align-items:center}
-#lcGraf .eq-zoom button{min-height:36px}
+.eq-term .eq-zoom{max-width:100%;flex-wrap:wrap}
+.eq-term .eq-zoom button{min-height:36px}
+.eq-term .eq-leg2{gap:6px 16px;margin:10px 0 4px}
+.eq-term .eq-top{align-items:center}
+.eq-term .eq-pf,.hs-term .hs-var,.hs-term .hs-sub span{white-space:normal}
 </style>
 <link rel="stylesheet" href="nex-novos.css">
 <link rel="stylesheet" href="estoque.css?v=20261121-1">
@@ -2365,7 +2359,7 @@ function renderLogin(){
       <div class="card login-card">
         <div class="login-logo"><img src="../favicon/selo-brutt.webp" alt="" class="brand-logo"><span><b>Brutt</b><small>Painel da loja</small></span></div>
         <h1>Entrar</h1>
-        <p class="sub">Painel interno da equipe. Use sua conta.</p>
+        <p class="sub">Entre com sua conta da equipe.</p>
         <div class="field"><label>E-mail</label><input type="email" id="loEmail" autocomplete="username"></div>
         <div class="field"><label>Senha</label><input type="password" id="loPass" autocomplete="current-password"></div>
         <button class="btn-gold full" id="loBtn">Entrar</button>
@@ -2406,7 +2400,7 @@ function renderAccessDenied(){
 let cmsVitrineAba = "destaques";
 async function renderVitrine(){
   app.innerHTML = `${topbarHTML("Vitrine e destaques")}
-    <div class="pg"><div class="pg-h"><div><h2 class="pg-t">Vitrine e destaques</h2><p class="pg-d">Controle o que aparece em “Vendendo muito” e confira as subseções que o catálogo monta automaticamente a partir das categorias.</p></div><button class="btn-ghost btn-sm" id="cmsAtualiza">${ic("sync")} Atualizar</button></div>
+    <div class="pg"><div class="pg-h"><div><h2 class="pg-t">Vitrine e destaques</h2><p class="pg-d">Escolha os destaques e confira as subseções do catálogo.</p></div><button class="btn-ghost btn-sm" id="cmsAtualiza">${ic("sync")} Atualizar</button></div>
       <div class="cms-tabs" role="tablist"><button class="cms-tab ${cmsVitrineAba==="destaques"?"on":""}" data-cms-tab="destaques">Vendendo muito</button><button class="cms-tab ${cmsVitrineAba==="subsecoes"?"on":""}" data-cms-tab="subsecoes">Subseções do catálogo</button></div>
       <div id="cmsArea"><div class="loading">Carregando curadoria…</div></div>
     </div>`;
@@ -2455,14 +2449,14 @@ async function renderVitrine(){
 async function renderMain(){
   app.innerHTML = `
     ${topbarHTML(null)}
-    <div class="pg" style="padding-bottom:0"><h2 class="pg-t">Produtos</h2><p class="pg-d">Bipe ou busque um produto e edite preço, nome, descrição e foto direto na lista.</p></div>
+    <div class="pg" style="padding-bottom:0"><h2 class="pg-t">Produtos</h2><p class="pg-d">Busque ou escaneie um produto para editar na lista.</p></div>
     <div class="statusgrid">
       <button class="stcard" id="stLoja"><div class="k">Loja agora</div><div class="v">Carregando…</div></button>
       <button class="stcard" id="stNex"><div class="k">Estoque × Nex</div><div class="v">Carregando…</div></button>
     </div>
     <div class="scan-wrap">
       <div class="scan-row"><input id="searchBox" placeholder="Bipar EAN, ou buscar por nome / SKU…" autofocus><button class="btn-gold" id="newBtn">+ Novo produto</button></div>
-      <div class="scan-hint">Um leitor de código de barras funciona direto aqui — ele "digita" o código e aperta Enter sozinho. No computador, <kbd>/</kbd> leva para a busca.</div>
+      <div class="scan-hint">No computador, pressione <kbd>/</kbd> para buscar.</div>
     </div>
     <details class="manual"><summary>Ferramentas manuais (planilhas) — o estoque já sincroniza sozinho</summary>
       <div class="toolbar">
@@ -4311,7 +4305,7 @@ async function renderNex(){
       <p class="pg-d" style="margin-bottom:16px">
         O <b>Nex é a verdade</b>: a cada 15 minutos o site copia estoque e preço (inclusive promoção) de lá. Quando o estoque chega a zero, o produto vira <b>Esgotado</b> sozinho — não precisa exportar planilha.
       </p>
-      <p class="pg-d">A sincronização atualiza produtos já vinculados. Para cadastrar itens novos, acesse <a href="#/nex-novos">Produtos novos do NEX</a> e escolha a categoria de cada um.</p>
+      <p class="pg-d">A sincronização atualiza itens vinculados. Cadastre os demais em <a href="#/nex-novos">Produtos novos do NEX</a>.</p>
       <div class="nx-acoes">
         <button class="btn-gold" id="nxReal">Sincronizar agora</button>
         <button class="btn-ghost" id="nxTeste">Só simular</button>
@@ -4903,7 +4897,7 @@ async function renderPedidos(){
   app.innerHTML = `${topbarHTML("Pedidos online")}
     <div class="pg">
       <h2 class="pg-t">Pedidos online</h2>
-      <p class="pg-d" style="margin-bottom:16px">Pedidos pagos pelo site (Mercado Pago). Pedido <b style="color:var(--al-pago)">pago pisca em verde ✅</b> e <b style="color:var(--al-pix)">Pix gerado (ainda não pago) em vermelho ⚠️</b>, até alguém tocar nele. Ao marcar como concluído, o cliente recebe a mensagem no WhatsApp. Mostra os 60 mais recentes.</p>
+      <p class="pg-d" style="margin-bottom:16px">Últimos 60 pedidos · <b style="color:var(--al-pago)">Pago</b> · <b style="color:var(--al-pix)">Pix pendente</b>. Toque para parar o alerta. Concluir envia uma mensagem pelo WhatsApp.</p>
       <div class="ped-filtros" id="pedFiltros" role="group" aria-label="Filtrar pedidos" hidden></div>
       <div id="pedLista"><div class="loading">Carregando…</div></div>
     </div>`;
@@ -5031,7 +5025,7 @@ async function renderIA(){
   app.innerHTML = `${topbarHTML("Brutt IA")}
     <div class="pg">
       <div class="pg-h"><div><h2 class="pg-t">Brutt IA · o que ela sabe</h2>
-        <p class="pg-d">Ensine a Brutt IA sem precisar de programador: escreva cada informação da loja num cartão. Os cartões <b>ligados</b> passam a valer na conversa em até 1 minuto. Preço e estoque ela já pega do catálogo; aqui vão coisas como estacionamento, aluguel de narguile, promoções, regras da casa.</p></div>
+        <p class="pg-d">Cartões ativos entram nas respostas em até 1 minuto. Preços e estoque vêm do catálogo.</p></div>
         <button class="btn-gold btn-sm" id="iaNovo">${ic("plus")} Novo cartão</button></div>
       <div class="ia-uso" id="iaUso"></div>
       <div id="iaLista"><div class="loading">Carregando…</div></div>
@@ -5400,7 +5394,7 @@ let confEstado = { regra: null, inativos: false };
 async function renderConferencia(){
   app.innerHTML = `${topbarHTML("Conferência de produtos")}
     <div class="pg">
-      <div class="pg-h"><div><h2 class="pg-t">Conferência de produtos</h2><p class="pg-d">Produtos com algo faltando ou errado: custo, preço, margem, foto, categoria, código de barras. Toque num item para ver a lista e corrigir.</p></div>
+      <div class="pg-h"><div><h2 class="pg-t">Conferência de produtos</h2><p class="pg-d">Selecione uma pendência para corrigir os produtos.</p></div>
         <button class="btn-ghost btn-sm" id="cfAtualiza">${ic("sync")} Atualizar</button></div>
       <label class="cf-esc"><input type="checkbox" id="cfInativos" ${confEstado.inativos ? "checked" : ""}> Incluir produtos fora do site (inativos)</label>
       <div class="cf-grade" id="cfGrade"><div class="loading">Conferindo o catálogo…</div></div>
@@ -5605,10 +5599,10 @@ function odo(el, chave){
 /* ---------------- gráfico do mês: "terminal de bolsa" do ponto de equilíbrio ----------------
    Eixo = os dias do MÊS ATUAL no calendário, com "hoje" marcado. Linha = vendas acumuladas no ritmo do faturamento
    digitado (÷ dias do mês): cheia até hoje, tracejada depois (projeção). O Nex não manda a venda do dia pela
-   integração, então é estimativa. Ciano tracejado = equilíbrio; área vermelha = ainda pagando os custos, verde = lucro.
+   integração, então é estimativa. Ciano tracejado = equilíbrio; área vermelha = ainda pagando os custos, lilás = lucro.
    Interações:
    - Placar no topo (estilo app de ações): data, vendas até o dia e ▲ lucro / ▼ falta; muda ao arrastar o dedo/mouse.
-   - Período: Mês · Até hoje · Daqui pra frente (zoom no eixo).
+   - Período: Mês · Até hoje · Projeção (zoom no eixo).
    - Simulador: arrastar "vendas por dia" refaz linha, placar e resumo na hora (não grava nada; "Voltar" desfaz).
    - Botões Equilíbrio / Equilíbrio atingido (lados opostos) destacam a linha ou o ponto. Tabela em "Ver em tabela".
    Painel escuro com cores neon (validadas p/ daltonismo; lucro/prejuízo também levam ▲▼ e texto). Só transform/opacity
@@ -5688,14 +5682,14 @@ function graficoEquilibrio(o){
   const maxSim = Math.max(ritmoBase, ritmoMin) * 2.2, passoSim = maxSim > 2000 ? 50 : 10;
   box.innerHTML = `<div class="eq-h"><h4>Ponto de equilíbrio · ${esc(mesNome)} de ${ano}</h4>
       <p class="eq-exp">Com margem de ${pctBR(o.margem || 0)}, a loja precisa vender <b>${brl0(o.equilibrio)}</b> para cobrir ${brl0(o.custo)} em custos.</p>
-      ${real ? `<p class="eq-exp">Vendas reais até ${dataC(L)}. A linha tracejada projeta ${brl0(ritmoBase)}/dia ${temFat ? "com base no faturamento informado" : "pela média do mês"} e considera o movimento dos últimos 3 meses.</p>` : ""}</div>
+      ${real ? `<p class="eq-exp">Vendas até ${dataC(L)} · Projeção tracejada de ${brl0(ritmoBase)}/dia ${temFat ? "pelo faturamento informado" : "pela média do mês"}.</p>` : ""}</div>
     <div class="eq-term">
       <div class="eq-relogio"><i aria-hidden="true"></i><span class="eq-rel-t"></span><small>horário de Brasília</small></div>
       <div class="eq-top">
         <div class="eq-placar" aria-live="polite">
           <div class="eq-pb"><div class="eq-pc"><small class="eq-lv">Vendas · faturamento acumulado</small><b class="eq-pv"></b></div>
           <div class="eq-pc"><small class="eq-lr">Lucro ou prejuízo</small><b class="eq-pr"></b><span class="eq-pf"></span></div></div></div>
-        <div class="eq-zoom" role="group" aria-label="Período do gráfico">${[["mes","Mês"],["ate","Até hoje"],["dep","Daqui pra frente"],["meses","3 meses"]].map(([k, t]) => `<button type="button" data-eq-zoom="${k}" aria-pressed="${k === "mes"}">${t}</button>`).join("")}</div>
+        <div class="eq-zoom" role="group" aria-label="Período do gráfico">${[["mes","Mês"],["ate","Até hoje"],["dep","Projeção"],["meses","3 meses"]].map(([k, t]) => `<button type="button" data-eq-zoom="${k}" aria-pressed="${k === "mes"}">${t}</button>`).join("")}</div>
       </div>
       <div class="eq-chips"></div>
       <div class="eq-leg2" aria-hidden="true"><span><i class="l-v"></i>Vendas</span><span><i class="l-p"></i>Lucro ou prejuízo</span><span><i class="l-e"></i>Ponto de equilíbrio</span></div>
@@ -5724,17 +5718,17 @@ function graficoEquilibrio(o){
     /* P&L até o momento: (vendas × margem) − custos do mês (fixos + dia a dia). Antes do equilíbrio é prejuízo. */
     const pr = term.querySelector(".eq-pr"); pr.className = "eq-pr " + (res >= 0 ? "up" : "dn");
     pr.textContent = res >= 0 ? `▲ lucro ${brl0(res)}` : `▼ prejuízo ${brl0(-res)}`;
-    term.querySelector(".eq-pf").textContent = pago ? "equilíbrio do mês atingido" : `faltam ${brl0(o.equilibrio - v)} em vendas p/ empatar`;
+    term.querySelector(".eq-pf").textContent = pago ? "equilíbrio do mês atingido" : `faltam ${brl0(o.equilibrio - v)} em vendas para empatar`;
   };
   /* resumo do simulador + botões + tabela (dependem do ritmo) */
   const textos = () => {
-    term.cfoMonthData = { currentPeriod: pre.slice(0, 7), dailySales: FIN_DIAS, margin: o.m, cost: o.custo, rhythm: st.ritmo, weights: PESO };
+    term.cfoMonthData = { curvaSuave, currentPeriod: pre.slice(0, 7), dailySales: FIN_DIAS, margin: o.m, cost: o.custo, rhythm: st.ritmo, weights: PESO };
     term.cfoContext = real && Number.isFinite(o.margem) && o.margem > 0 ? { financialContext: { faturamentoAtual: R[L], faturamentoProjetado: vend(D), margemBrutaPct: o.margem, custosFixos: o.fixos, diaAtual: hoje, pontoEquilibrio: o.equilibrio, faltaParaEmpatar: Math.max(0, o.equilibrio - R[L]), ritmoDiarioSimulado: st.ritmo }, meta: { periodo: pre.slice(0, 7), dadosAte: pre + String(L).padStart(2, "0"), outrosCustos: o.custo - o.fixos, simulado: Math.abs(st.ritmo - ritmoBase) > .5 } } : null;
     const simulando = Math.abs(st.ritmo - ritmoBase) > 0.5, de = dEq(), dia = Math.max(1, Math.ceil(de));
     term.querySelector(".eq-sv").textContent = `${brl0(st.ritmo)}/dia`;
     term.querySelector(".eq-sres").innerHTML = fecha()
-      ? `Mês fecha com <b>${brl0(vend(D))}</b> em vendas · P&amp;L: <b class="up">lucro ${brl0(resultado(D))}</b> · equilíbrio em <b>${dataC(dia)}</b>`
-      : `Mês fecha com <b>${brl0(vend(D))}</b> em vendas · P&amp;L: <b class="dn">prejuízo ${brl0(-resultado(D))}</b> · mínimo p/ empatar: <b>${brl0(ritmoMin)}/dia</b>`;
+      ? `Projeção: <b>${brl0(vend(D))}</b> em vendas · <b class="up">lucro ${brl0(resultado(D))}</b> · equilíbrio em <b>${dataC(dia)}</b>`
+      : `Projeção: <b>${brl0(vend(D))}</b> em vendas · <b class="dn">prejuízo ${brl0(-resultado(D))}</b> · equilíbrio: <b>${brl0(ritmoMin)}/dia</b>`;
     term.querySelector(".eq-sreset").hidden = !simulando;
     term.classList.toggle("simulando", simulando);
     term.querySelector(".eq-chips").innerHTML = `<button type="button" class="eq-chip eq-c-eq" data-eq-ver="eq" aria-pressed="${st.foco === "eq"}" title="Destaca a linha do ponto de equilíbrio (vendas que pagam os custos do mês) e mostra o dia em que ela é alcançada">${ic("scale")}Ponto de equilíbrio <b>${brl0(o.equilibrio)}</b></button>
@@ -5760,7 +5754,7 @@ function graficoEquilibrio(o){
     /* pontos dia a dia (a venda real não é reta) */
     const pts = (p, q, f) => { const l = [p]; for(let k = Math.floor(p) + 1; k < q; k++) if(k - p > .05 && q - k > .05) l.push(k); if(q > p) l.push(q); return l.map(d => [x(d), y(f(d))]); };
     const seg = (p, q) => curvaSuave(pts(p, q, vend));
-    /* P&L: linha e área até o zero (rosa = prejuízo, verde = lucro), cruzam o zero no dia do equilíbrio */
+    /* P&L: linha e área até o zero (rosa = prejuízo, lilás = lucro), cruzam o zero no dia do equilíbrio */
     const segP = (p, q) => curvaSuave(pts(p, q, resultado));
     const area = (p, q, cls) => q > p ? `<path class="${cls}" d="M${x(p)},${y0} ${segP(p, q).replace(/^M/, "L")} L${x(q)},${y0} Z"/>` : "";
     const corte = Math.min(Math.max(real ? L : ag, a), b);   /* fim da linha cheia: último dia real (ou agora, sem dados) */
@@ -5768,7 +5762,7 @@ function graficoEquilibrio(o){
     alvo.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
       <defs>
         <linearGradient id="eqLinha" x1="0" x2="1"><stop offset="0" stop-color="#fb923c"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#fde047"/></linearGradient>
-        <linearGradient id="eqVerde" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".42"/><stop offset="1" stop-color="#34d399" stop-opacity=".02"/></linearGradient>
+        <linearGradient id="eqLucro" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#b9a1ff" stop-opacity=".30"/><stop offset="1" stop-color="#b9a1ff" stop-opacity=".02"/></linearGradient>
         <linearGradient id="eqVerm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fb7185" stop-opacity=".4"/><stop offset="1" stop-color="#fb7185" stop-opacity=".02"/></linearGradient>
         <pattern id="eqPontos" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,.09)"/></pattern>
         <filter id="eqBrilho" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
@@ -5968,7 +5962,7 @@ function graficoHistorico(custoMes){
       <div class="eq-graf hs-graf" role="img"></div>
       <div class="hs-fita" aria-label="Meses">${porMes.map((m, i) => { const ant = porMes[i - 1], vr = !ant ? null : m.parcial ? (ant.ate(m.parcial) > 0 ? (m.f - ant.ate(m.parcial)) / ant.ate(m.parcial) * 100 : null) : ant.f > 0 ? (m.f - ant.f) / ant.f * 100 : null;
         return `<button type="button" data-hs-mes="${m.ym}" aria-pressed="false"><span>${mesC(m.ym)}</span><b>${brlK(m.f)}</b>${vr == null ? "<i>—</i>" : `<i class="${vr >= 0 ? "up" : "dn"}">${vr >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(vr))}%${m.parcial ? ` até ${m.parcial}` : ""}</i>`}</button>`; }).join("")}</div>
-      <p class="hs-nota">Dados do Nex até ${dataL(fimS)}. Mês atual ainda em andamento. P&amp;L estimado = lucro bruto − custos do mês de hoje (${brl0(custoMes)}).</p>
+      <p class="hs-nota">Nex até ${dataL(fimS)} · Custos atuais de ${brl0(custoMes)}/mês.</p>
     </div>`;
   const term = corpo.querySelector(".hs-term"), alvo = term.querySelector(".hs-graf"), fita = term.querySelector(".hs-fita");
   const janela = () => {
@@ -5995,7 +5989,7 @@ function graficoHistorico(custoMes){
     q(".hs-var", vr == null ? `${t.v} vendas` : `<b class="${vr >= 0 ? "up" : "dn"}">${vr >= 0 ? "▲" : "▼"} ${pctBR(Math.abs(vr))}</b> vs ${st.mes ? (porMes[meses.indexOf(st.mes)].parcial ? `os mesmos ${porMes[meses.indexOf(st.mes)].parcial} dias do mês anterior` : "mês anterior") : "período anterior"} · ${t.v} vendas`);
     const pl = t.l - custoMes * (st.mes ? 1 : n / 30.44);
     q(".hs-luc", `Lucro bruto <b>${brl0(t.l)}</b> · margem ${t.f > 0 ? pctBR(t.l / t.f * 100) : "—"}`);
-    q(".hs-pl", `P&amp;L estimado com custos atuais <b class="${pl >= 0 ? "up" : "dn"}">${pl >= 0 ? "▲ lucro" : "▼ prejuízo"} ${brl0(Math.abs(pl))}</b>`);
+    q(".hs-pl", `Resultado estimado <b class="${pl >= 0 ? "up" : "dn"}">${pl >= 0 ? "▲ lucro" : "▼ prejuízo"} ${brl0(Math.abs(pl))}</b>`);
   };
   const desenha = (anima) => {
     const [a, b] = janela(), n = b - a + 1;
@@ -6077,14 +6071,14 @@ async function importarResumoNex(file, custoMes){
 async function renderFinanceiro(){
   app.innerHTML = `${topbarHTML("Financeiro")}
     <div class="pg">
-      <div class="pg-h"><div><h2 class="pg-t">Financeiro</h2><p class="pg-d">Lucro do mês, custos e ponto de equilíbrio, com o terminal ao vivo (horário de Brasília) e o simulador de vendas.</p></div>
+      <div class="pg-h"><div><h2 class="pg-t">Financeiro</h2></div>
         <div class="fn-actions"><button type="button" id="fnCfoIa"><span class="fn-cfo-mark" aria-hidden="true">${ic("trend")}</span><span>Consultar CFO IA</span></button><button class="btn-ghost btn-sm" id="fnAtualiza">${ic("sync")} Atualizar</button></div></div>
       <section class="ov-box ov-lucro" id="ovLucro" aria-live="polite"><div class="loading">Calculando o lucro…</div></section>
       <section class="ov-box hs-box" id="fnHist"></section>
     </div>`;
   bindTopbar();
   $("#fnAtualiza").onclick = () => renderFinanceiro();
-{ const anchor = $("#fnCfoIa"), options = { client: sb, url: SUPA_URL, key: SUPA_KEY, anchor, getContext: () => $("#lcGraf .eq-term")?.cfoContext || null }, module = import("./cfo-agent-drawer.js?v=20261130f"); module.then(({ CfoAgentDrawer }) => CfoAgentDrawer.notify(options)).catch(() => {}); anchor.onclick = async () => { try { const { CfoAgentDrawer } = await module; if (anchor.isConnected) CfoAgentDrawer.open(options); } catch { alert("Não foi possível abrir a consulta financeira. Atualize a página e tente novamente."); } }; }
+{ const anchor = $("#fnCfoIa"), options = { client: sb, url: SUPA_URL, key: SUPA_KEY, anchor, getContext: () => $("#lcGraf .eq-term")?.cfoContext || null }, module = import("./cfo-agent-drawer.js?v=20261130g"); module.then(({ CfoAgentDrawer }) => CfoAgentDrawer.notify(options)).catch(() => {}); anchor.onclick = async () => { try { const { CfoAgentDrawer } = await module; if (anchor.isConnected) CfoAgentDrawer.open(options); } catch { alert("Não foi possível abrir a consulta financeira. Atualize a página e tente novamente."); } }; }
   const [prodsMg, fin, dias] = await Promise.all([
     sb.from("products").select("id,name,category_id,price,promo_price,cost_price,stock,sales_count").eq("is_active", true).limit(5000),
     sb.from("financeiro").select("*").eq("id", 1).maybeSingle(),
@@ -6127,7 +6121,7 @@ async function renderVisao(){
   const kpiSk = k => `<div class="ov-kpi sk"><div class="k">${k}</div><div class="v"></div><div class="d">&nbsp;</div></div>`;
   app.innerHTML = `${topbarHTML("Visão geral")}
     <div class="pg">
-      <div class="pg-h"><div><h2 class="pg-t">Visão geral</h2><p class="pg-d">O que precisa de atenção agora. Números do banco da loja no momento em que a tela abriu.</p></div>
+      <div class="pg-h"><div><h2 class="pg-t">Visão geral</h2><p class="pg-d">Dados da loja ao abrir o painel.</p></div>
         <button class="btn-ghost btn-sm" id="ovAtualiza">${ic("sync")} Atualizar</button></div>
       <div class="ov-grid" id="ovKpis">${["Pedidos a concluir","Estoque baixo","Ativos sem estoque","Margem de lucro","Loja agora"].map(kpiSk).join("")}</div>
       <div class="ov-cols">
@@ -6245,7 +6239,7 @@ async function renderClientes(){
   app.innerHTML = `${topbarHTML("Clientes")}
     <div class="pg">
       <h2 class="pg-t">Clientes</h2>
-      <p class="pg-d" style="margin-bottom:16px">Cadastro da loja: clientes do Nex e quem compra pelo site (entra sozinho no 1º pedido). Toque num cliente para editar. <b>Completo</b> = nome, WhatsApp e endereço.</p>
+      <p class="pg-d" style="margin-bottom:16px">Clientes do Nex e do site. <b>Completo</b> indica nome, WhatsApp e endereço.</p>
       <div class="cli-bar">
         <input class="cli-q" id="cliQ" type="search" placeholder="Buscar nome, WhatsApp, e-mail, bairro ou código" autocomplete="off" value="${esc(cliState.q)}">
         <button class="btn-gold btn-sm" id="cliNovo">${ic("plus")} Novo cliente</button>
@@ -6612,7 +6606,7 @@ const eqQuando = d => {
 async function renderEquipe(){
   app.innerHTML = `${topbarHTML("Equipe")}
     <div class="pg">
-      <div class="pg-h"><div><h2 class="pg-t">Equipe</h2><p class="pg-d">Quem entra no painel e o que cada um pode fazer. Ninguém é apagado: quem sai da loja é <b>desativado</b> e perde o acesso na hora.</p></div>
+      <div class="pg-h"><div><h2 class="pg-t">Equipe</h2><p class="pg-d">Desativar alguém remove o acesso e mantém o cadastro.</p></div>
         <button class="btn-indigo btn-sm" id="eqNovo">${ic("plus")} Adicionar pessoa</button></div>
       <div class="eq-papeis">${["owner","admin","atendente"].map(p => `<div class="eq-pp eq-${p}"><b>${PAPEL[p]}</b><span>${EQ_PODE[p]}</span></div>`).join("")}</div>
       <div id="eqLista"><div class="loading">Carregando…</div></div>

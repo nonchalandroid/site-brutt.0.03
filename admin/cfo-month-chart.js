@@ -26,24 +26,57 @@ function svgNode(tag, attrs) {
 function drawMonth(panel, period, data) {
   panel.replaceChildren();
   const series = buildMonthSeries(period, data), name = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(period + '-01T12:00:00Z'));
-  panel.append(el('h4', name + (series.projected ? ' · projeção' : ' · dados importados')));
-  if (!series.hasData) { panel.append(el('p', 'Não há vendas importadas para este mês. Ausência de dados não significa faturamento zero.')); return; }
+  panel.append(el('h4', name + (series.projected ? ' · projeção' : '')));
+  if (!series.hasData) { panel.append(el('p', 'Não há vendas importadas para este mês.')); return; }
   const stats = el('div'); stats.className = 'cfo-month-stats';
-  stats.append(el('p', `${series.projected ? 'Vendas projetadas' : 'Faturamento importado'}: ${money(series.revenue)}`), el('p', `${series.projected ? 'Resultado projetado' : 'Resultado estimado com custos atuais'}: ${money(series.result)}`)); panel.append(stats);
+  for (const [label, value, color] of [
+    ['Vendas', series.revenue, 'var(--t-ouro)'],
+    [series.result < 0 ? 'Prejuízo estimado' : 'Lucro estimado', Math.abs(series.result), series.result < 0 ? 'var(--t-neg)' : 'var(--t-ok)'],
+    ['Equilíbrio (margem atual)', data.cost / data.margin, 'var(--t-cia)']
+  ]) {
+    const item = el('p', label), total = el('strong', money(value));
+    total.style.color = color;
+    item.append(total); stats.append(item);
+  }
+  panel.append(stats);
   const width = Math.max(280, Math.min(1000, panel.clientWidth || 760)), height = 270, pad = { left: 66, right: 16, top: 18, bottom: 34 };
   const low = Math.min(0, ...series.points.map(p => p.result)), high = Math.max(1, data.cost / data.margin, ...series.points.map(p => p.revenue));
   const x = day => pad.left + day / series.days * (width - pad.left - pad.right), y = value => height - pad.bottom - (value - low) / (high - low) * (height - pad.top - pad.bottom);
   const svg = svgNode('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${name}: ${series.projected ? 'projeção de vendas' : 'vendas importadas'} ${money(series.revenue)}. Resultado ${series.projected ? 'projetado' : 'estimado'} ${money(series.result)}.` });
-  for (let i = 0; i <= 4; i++) { const value = low + (high - low) * i / 4; svg.append(svgNode('line', { x1: pad.left, x2: width - pad.right, y1: y(value), y2: y(value), stroke: '#554656', 'stroke-width': .7 })); const text = svgNode('text', { x: pad.left - 9, y: y(value) + 4, 'text-anchor': 'end', fill: '#cabfd0', 'font-size': 11 }); text.textContent = Math.round(value).toLocaleString('pt-BR'); svg.append(text); }
-  for (const day of [1, Math.round(series.days / 2), series.days]) { const text = svgNode('text', { x: x(day), y: height - 10, 'text-anchor': 'middle', fill: '#cabfd0', 'font-size': 12 }); text.textContent = `${day}/${period.slice(5)}`; svg.append(text); }
+  for (let i = 0; i <= 4; i++) { const value = low + (high - low) * i / 4; svg.append(svgNode('line', { x1: pad.left, x2: width - pad.right, y1: y(value), y2: y(value), class: 'eq-gr' })); const text = svgNode('text', { x: pad.left - 9, y: y(value) + 4, 'text-anchor': 'end', class: 'eq-ax' }); text.textContent = Math.round(value).toLocaleString('pt-BR'); svg.append(text); }
+  for (const day of [1, Math.round(series.days / 2), series.days]) { const text = svgNode('text', { x: x(day), y: height - 10, 'text-anchor': 'middle', class: 'eq-ax' }); text.textContent = `${day}/${period.slice(5)}`; svg.append(text); }
   const equilibrium = data.cost / data.margin;
-  svg.append(svgNode('line', { x1: pad.left, x2: width - pad.right, y1: y(equilibrium), y2: y(equilibrium), stroke: '#32c7d1', 'stroke-dasharray': '5 5' }));
-  for (const [key, color] of [['revenue', '#efbf5b'], ['result', '#ef8198']]) {
-    svg.append(svgNode('polyline', { points: series.points.map(p => `${x(p.day)},${y(p[key])}`).join(' '), fill: 'none', stroke: color, 'stroke-width': 2.5, ...(series.projected ? { 'stroke-dasharray': '6 5' } : {}) }));
+  const path = key => data.curvaSuave(series.points.map(p => [x(p.day), y(p[key])]));
+  const result = path('result'), sales = path('revenue');
+  const defs = svgNode('defs', {});
+  const gold = svgNode('linearGradient', { id: 'cfo-month-gold', gradientUnits: 'userSpaceOnUse', x1: pad.left, x2: width - pad.right });
+  for (const [offset, color] of [[0, '#fb923c'], [.5, '#f59e0b'], [1, '#fde047']]) {
+    gold.append(svgNode('stop', { offset, 'stop-color': color }));
   }
+  defs.append(gold);
+  svg.append(defs);
+  // Recorte na linha zero mantém as cores fiéis mesmo com vários cruzamentos.
+  for (const [sign, top, bottom] of [['pos', 0, y(0)], ['neg', y(0), height]]) {
+    const id = 'cfo-month-' + sign;
+    const clip = svgNode('clipPath', { id });
+    clip.append(svgNode('rect', { x: 0, y: top, width, height: bottom - top }));
+    defs.append(clip);
+    const group = svgNode('g', { 'clip-path': `url(#${id})` });
+    group.append(svgNode('path', {
+      d: `${result} L${x(series.points.at(-1).day)},${y(0)} L${x(0)},${y(0)} Z`,
+      fill: sign === 'pos' ? 'var(--t-ok)' : 'var(--t-neg)', opacity: .12
+    }));
+    group.append(svgNode('path', { d: result, class: 'eq-pl ' + sign }));
+    svg.append(group);
+  }
+  svg.append(svgNode('line', { class: 'eq-gr eq-zero', x1: pad.left, x2: width - pad.right, y1: y(0), y2: y(0) }));
+  svg.append(svgNode('path', { d: sales, style: 'stroke:url(#cfo-month-gold)', class: 'eq-v' + (series.projected ? ' proj' : '') }));
+  svg.append(svgNode('line', { class: 'eq-eq', x1: pad.left, x2: width - pad.right, y1: y(equilibrium), y2: y(equilibrium) }));
   panel.append(svg);
-  panel.append(el('p', 'Dourado: faturamento • Rosa: resultado estimado • Azul: equilíbrio usando custos e margem atuais.'));
-  panel.append(el('p', series.projected ? `Cenário no ritmo atual do simulador (${money(data.rhythm)}/dia), com os pesos dos dias da semana, margem e custos atuais. Não representa recebimentos garantidos nem caixa disponível.` : `${series.rows.length} dia(s) com registro, de ${String(series.rows[0].dia).slice(0, 10).split('-').reverse().join('/')} a ${String(series.rows.at(-1).dia).slice(0, 10).split('-').reverse().join('/')}. Lacunas não confirmam ausência de vendas. ${series.actualGross ? 'Lucro bruto importado' : 'Margem atual aplicada como hipótese'} menos custos atuais: não há confirmação dos custos históricos.`));
+  const note = series.projected
+    ? `Simulação a ${money(data.rhythm)}/dia · Margem e custos atuais`
+    : `${series.rows.length} de ${series.days} dias com registro · ${series.actualGross ? 'Lucro bruto importado e custos atuais' : 'Margem e custos atuais'}`;
+  panel.append(el('p', note));
 }
 export function mountMonthNavigation(term, data) {
   if (!data || !(data.margin > 0)) return;
@@ -51,7 +84,7 @@ export function mountMonthNavigation(term, data) {
   if (!state) {
     const nav = el('div'); nav.className = 'cfo-month-navigation';
     const previous = el('button', '‹'), next = el('button', '›'), current = el('button', 'Mês atual'); previous.type = next.type = current.type = 'button'; previous.setAttribute('aria-label', 'Mês anterior'); next.setAttribute('aria-label', 'Próximo mês');
-    const label = el('label', 'Período financeiro '), input = el('input'); input.type = 'month'; input.min = '2000-01'; input.max = '2100-12'; label.append(input);
+    const label = el('label'), input = el('input'); input.setAttribute('aria-label', 'Período financeiro'); input.type = 'month'; input.min = '2000-01'; input.max = '2100-12'; label.append(input);
     const panel = el('section'); panel.className = 'cfo-month-chart'; panel.hidden = true;
     nav.append(previous, label, next, current); term.querySelector('.eq-relogio').after(nav); term.querySelector('.eq-graf').before(panel);
     state = { period: data.currentPeriod, panel, input, previous, next, current, saved: null, signature: '' }; months.set(term, state);
@@ -65,7 +98,7 @@ export function mountMonthNavigation(term, data) {
   state.input.value = state.period; state.previous.disabled = state.period <= state.input.min; state.next.disabled = state.period >= state.input.max; state.current.disabled = state.period === data.currentPeriod;
   term.dataset.cfoPeriod = state.period;
   const native = state.period === data.currentPeriod;
-  if (!native && !state.saved) state.saved = [...term.querySelectorAll('.eq-graf,.eq-chips,.eq-leg2,.eq-placar,.eq-3m,.eq-sim,.eq-zoom')].map(node => [node, node.hidden]);
+  if (!native && !state.saved) state.saved = [...term.parentElement.querySelectorAll('.eq-h,.eq-tab,.eq-graf,.eq-chips,.eq-leg2,.eq-placar,.eq-3m,.eq-sim,.eq-zoom')].map(node => [node, node.hidden]);
   if (!native) { state.saved.forEach(([node]) => node.hidden = true); state.panel.hidden = false; state.width = state.panel.clientWidth; drawMonth(state.panel, state.period, data); }
   else { state.panel.hidden = true; if (state.saved) state.saved.forEach(([node, hidden]) => node.hidden = hidden); state.saved = null; }
 }

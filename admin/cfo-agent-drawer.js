@@ -1,5 +1,5 @@
 import { financialEstimate, parseAmount } from './cfo-financial.js';
-import { mountMonthNavigation } from './cfo-month-chart.js';
+import { mountMonthNavigation } from './cfo-month-chart.js?v=20261130g';
 import { mountCash, currentCash } from './financeiro-caixa.js?v=3';
 const QUESTIONS = ['Quanto falta para atingir o ponto de equilíbrio?', 'Como está o ritmo para fechar o mês?', 'Simular uma despesa com vencimento em 30 dias', 'Analisar impacto dos boletos próximos', 'Qual nossa folga financeira condicionada hoje?', 'Simular compromisso de despesa em 15/30 dias'];
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -55,7 +55,7 @@ function appendFinanceChart(target, title, rows) {
 }
 function ensureStyles() {
   if (document.querySelector('link[data-cfo-styles]')) return;
-  const css = element('link', ''); css.rel = 'stylesheet'; css.dataset.cfoStyles = ''; css.href = new URL('./cfo-agent-drawer.css?v=20261130f', import.meta.url).href; document.head.append(css);
+  const css = element('link', ''); css.rel = 'stylesheet'; css.dataset.cfoStyles = ''; css.href = new URL('./cfo-agent-drawer.css?v=20261130g', import.meta.url).href; document.head.append(css);
 }
 
 export class CfoAgentDrawer {

@@ -154,12 +154,16 @@ function mockClient() {
     assert((await page.locator('.cfo-month-chart').innerText()).includes('projeção'));
     assert.equal(await page.locator('.cfo-month-chart svg').count(), 1);
     await page.getByLabel('Período financeiro').fill('2027-01');
+    assert.match(await page.locator('.cfo-month-chart .eq-v').getAttribute('d'), /C/);
+    assert.equal(await page.locator('#lcGraf .eq-h').isVisible(), false);
+    assert.equal(await page.locator('#lcGraf .eq-tab').isVisible(), false);
     assert((await page.locator('.cfo-month-chart h4').textContent()).includes('2027'));
     for (const width of [360, 390, 430]) { await page.setViewportSize({ width, height: 850 }); assert.equal(await page.locator('#lcGraf .eq-term').evaluate(el => el.scrollWidth > el.clientWidth), false); }
     await page.screenshot({ path: 'work/cfo-meses-mobile.png' });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.locator('#lcGraf').screenshot({ path: 'work/cfo-meses-desktop.png' });
     await page.getByRole('button', { name: 'Mês atual', exact: true }).click();
+    assert.equal(await page.locator('#lcGraf .eq-tab').isVisible(), true);
     assert.equal(await page.locator('#lcGraf .eq-graf').isVisible(), true);
     await page.locator('#fnCfoIa').click();
     mode = 'error'; await page.locator('#cfo-agent-question').fill('Teste de erro'); await page.locator('.cfo-agent-send').click();
