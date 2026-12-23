@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 const ENV: Record<string, string> = { SUPABASE_URL: "https://sb.test", SUPABASE_SERVICE_ROLE_KEY: "srv" };
 (globalThis as any).Deno = { env: { get: (k: string) => ENV[k] } };
 
+let filtro: any[] = [];
 let nexLista: any[], prods: any[], rpcs: { nota: string; itens: any[] }[], logs: any[];
 let eventos: string[];                       // ordem das chamadas: "nex" (leitura), "rpc" (gravação), "log"
 let nexResposta: ((page: number) => Response) | null = null;
@@ -25,9 +26,14 @@ const resp = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
     if (nexResposta) return nexResposta(page);
     return resp({ data: { list: page === 1 ? nexLista : [] } });
   }
-  if (u.pathname === "/rest/v1/sync_config") return resp([{ key: "sync_secret", value: "seg" }, { key: "nex_url", value: "https://nex.test/x" }, { key: "nex_lista", value: "todos" },
+  if (u.pathname === "/rest/v1/sync_config") return resp([...filtro, { key: "sync_secret", value: "seg" }, { key: "nex_url", value: "https://nex.test/x" }, { key: "nex_lista", value: "todos" },
     { key: "nex_shop_code", value: "s" }, { key: "nex_client", value: "c" }, { key: "nex_token", value: "t" }]);
-  if (u.pathname === "/rest/v1/products") return resp(prods);
+  if (u.pathname === "/rest/v1/categories") return resp([{id:"cat"}]);
+  if (u.pathname === "/rest/v1/products") {
+    if (init.method === "POST") { prods.push(JSON.parse(init.body)); return resp(null, 201); }
+    const offset = Number(u.searchParams.get("offset"));
+    return resp(prods.slice(offset, offset + 80));
+  }
   if (u.pathname === "/rest/v1/nex_sync_log") {
     if ((init.method || "GET") === "POST") { eventos.push("log"); logs.push(JSON.parse(init.body)); return resp(null, 201); }
     return resp([{ nex_total: nexLista.length }]);
@@ -254,7 +260,6 @@ ok("filtro de Catálogo Online ignora produtos não publicados");
   ok("nome em CAIXA ALTA vira o padrão da loja sem mudar a chave do Nex");
 }
 
-console.log(`${total} testes OK`);
 
 // Regressão real: nome editado no site, sem EAN, mesmo código Nex.
 base();
@@ -267,3 +272,40 @@ prods.push({ ...prods.at(-1), id: "duplicado" }); rpcs = [];
 await roda();
 assert.equal(itensDe("Sync Nex").some(x => ["dourado", "duplicado"].includes(x.id)), false);
 ok("código duplicado não altera nenhum dos produtos");
+
+base();
+const novos = async (action: string, items: any[] = []) => {
+  const r = await handler(new Request("https://f.test/sync-nex", {
+    method: "POST", headers: {"x-sync-secret":"seg"}, body: JSON.stringify({action, items})
+  }));
+  return r.json();
+};
+nexResposta = p => pagina(p === 1 ? nexLista : p === 2 ? cru(1,"NOVO") : []);
+const listaNovos = await novos("list-unmatched");
+assert.deepEqual(listaNovos.candidatos.map((n:any) => n.code), ["NOVO0"]);
+assert.equal(listaNovos.site_total,120);
+assert.equal(prods.length,120);
+const selecao = [{code:"NOVO0",category_id:"cat"}];
+assert.equal((await novos("import-unmatched", selecao)).importados,1);
+assert.equal(prods.at(-1).is_active,false);
+assert.equal((await novos("import-unmatched", selecao)).importados,0);
+ok("páginas curtas no Nex e Supabase, importação sem publicação e sem duplicação");
+
+base();
+nexResposta = p => p === 1 ? pagina(cru(1,"NOVO")) : resp({},500);
+assert.equal((await novos("import-unmatched", selecao)).ok,false);
+assert.equal(prods.length,120);
+ok("falha após página curta bloqueia a importação");
+base();
+filtro = [{key:"nex_online_field",value:"online"},{key:"nex_online_value",value:"true"}];
+assert.equal((await roda()).ok,false);
+assert.equal(rpcs.length,0);
+assert.match(logs.at(-1).erro,/online.*120 produtos/);
+assert.match((await novos("list-unmatched")).erro,/online.*120 produtos/);
+const diag = await (await handler(new Request("https://f.test/?explorar=1",{method:"POST",headers:{"x-sync-secret":"seg"}}))).json();
+assert.equal(diag.sem_filtro.brutos,120);
+assert.equal(diag.sem_filtro.total,0);
+filtro = [];
+assert.equal((await roda()).ok,true);
+ok("campo online ausente bloqueia gravação e explica a diferença entre recebidos e filtrados");
+console.log(`${total} testes OK`);

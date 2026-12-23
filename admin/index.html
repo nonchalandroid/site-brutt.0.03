@@ -4300,6 +4300,7 @@ async function renderNex(){
       <p class="pg-d" style="margin-bottom:16px">
         O <b>Nex é a verdade</b>: a cada 15 minutos o site copia estoque e preço (inclusive promoção) de lá. Quando o estoque chega a zero, o produto vira <b>Esgotado</b> sozinho — não precisa exportar planilha.
       </p>
+      <p class="pg-d">A sincronização atualiza produtos já vinculados. Para cadastrar itens novos, acesse <a href="#/nex-novos">Produtos novos do NEX</a> e escolha a categoria de cada um.</p>
       <div class="nx-acoes">
         <button class="btn-gold" id="nxReal">Sincronizar agora</button>
         <button class="btn-ghost" id="nxTeste">Só simular</button>
@@ -4445,8 +4446,8 @@ async function nexExplorar(){
     body.innerHTML = `
       \u003cdiv class="stcard" style="cursor:default">
         \u003cdiv class="k">Diagnóstico do Nex\u003c/div>
-        \u003cdiv class="v">Com controle de estoque: \u003cb\u003e${j.com_controle_de_estoque?.total ?? "—"}\u003c/b\u003e · Sem filtro: \u003cb\u003e${j.sem_filtro?.total ?? "—"}\u003c/b\u003e\u003c/div>
-        \u003cp style="color:var(--muted);font-size:12px;margin:6px 0 0">${esc(j.dica || "")}\u003c/p>
+        \u003cdiv class="v">Com controle de estoque (após filtros): \u003cb\u003e${j.com_controle_de_estoque?.total ?? "—"}\u003c/b\u003e · Sem controle obrigatório (após filtros): \u003cb\u003e${j.sem_filtro?.total ?? "—"}\u003c/b\u003e\u003c/div>
+        \u003cp style="color:var(--muted);font-size:12px;margin:6px 0 0">Recebidos do Nex antes do filtro de catálogo (consulta geral): ${esc(String(j.sem_filtro?.brutos ?? "—"))}. ${esc(j.dica || "")}\u003c/p>
       \u003c/div>
       \u003ch4 style="margin:16px 0 8px">Campos encontrados nos produtos\u003c/h4>
       \u003cp style="color:var(--muted);font-size:12px">Procure um campo relacionado a "online", "catálogo", "publicado" ou "loja".\u003c/p>
@@ -6972,7 +6973,8 @@ async function renderNexNovos(){
     try{
       const [j,c]=await Promise.all([call({action:"list-unmatched"}),sb.from("categories").select("id,name").order("name")]);
       if(c.error)throw c.error;
-      candidates=j.candidatos||[];categories=c.data||[];
+      if(!Array.isArray(j.candidatos))throw new Error("A função sync-nex não retornou a lista de candidatos. Confira a versão publicada no Supabase.");
+      candidates=j.candidatos;categories=c.data||[];
       status.className="cms-hint";status.textContent=`NEX: ${j.nex_total} itens · Site: ${j.site_total} produtos. A lista abaixo contém apenas candidatos sem correspondência segura.`;
       draw();
     }catch(e){status.className="err";status.textContent="Não foi possível carregar a lista: "+String(e?.message||e);}
