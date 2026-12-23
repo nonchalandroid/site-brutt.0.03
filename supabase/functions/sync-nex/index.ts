@@ -9,6 +9,21 @@ const env = (k: string) => (globalThis as any).Deno?.env?.get(k) as string | und
 const SB = () => env("SUPABASE_URL")!, SK = () => env("SUPABASE_SERVICE_ROLE_KEY")!;
 const hdr = (x: Record<string, string> = {}) => ({ apikey: SK(), Authorization: "Bearer " + SK(), "Content-Type": "application/json", ...x });
 async function sbGet(path: string) { const r = await fetch(`${SB()}/rest/v1/${path}`, { headers: hdr() }); if (!r.ok) throw new Error(`get ${path.split("?")[0]}: ${r.status}`); return r.json(); }
+// O PostgREST pode limitar a resposta abaixo do limit solicitado.
+async function produtosSite(): Promise<Prod[]> {
+  const produtos: Prod[] = [];
+  const ids = new Set();
+  for (;;) {
+    const pagina = await sbGet("products?select=id,site_product_id,sku,name,ean,stock,price,promo_price,is_active&order=id.asc&limit=1000&offset=" + produtos.length);
+    if (!Array.isArray(pagina)) throw new Error("Resposta inválida ao consultar produtos do site");
+    if (!pagina.length) return produtos;
+    for (const p of pagina) {
+      if (ids.has(p.id)) throw new Error("Página de produtos do site com ID repetido");
+      ids.add(p.id);
+      produtos.push(p);
+    }
+  }
+}
 async function sbRpc(nome: string, args: any) { const r = await fetch(`${SB()}/rest/v1/rpc/${nome}`, { method: "POST", headers: hdr(), body: JSON.stringify(args ?? {}) }); if (!r.ok) throw new Error(`rpc ${nome}: ${r.status} ${(await r.text()).slice(0, 150)}`); return r.json(); }
 async function sbInsert(path: string, body: any) { const r = await fetch(`${SB()}/rest/v1/${path}`, { method: "POST", headers: hdr({ Prefer: "return=minimal" }), body: JSON.stringify(body) }); if (!r.ok) throw new Error(`insert ${path}: ${r.status}`); }
 
@@ -78,10 +93,10 @@ function extrair(j: any): any[] {
 export function lerNex(o: any): Nex | null {
   const nome = String(o?.ProductName ?? "").trim(); if (!nome) return null;
   const preco = Number(o?.SalePrice), promoV = Number(o?.PromoSalePrice);
-  return { code: String(o?.ProductCode ?? ""), eans: eans(o?.BarCode), nome, estoque: lerEstoque(o?.CurrentStock), preco: Number.isFinite(preco) ? preco : 0,
+  return { code: String(o?.ProductCode ?? "").trim(), eans: eans(o?.BarCode), nome, estoque: lerEstoque(o?.CurrentStock), preco: Number.isFinite(preco) ? preco : 0,
     promo: o?.PromoActive && Number.isFinite(promoV) && promoV > 0 && promoV < preco ? promoV : null, combo: !!o?.Combo };
 }
-let CRU: any[] = [];   // última lista crua do Nex (só para diagnóstico em ?explorar=1)
+
 
 // Detecta se um produto bruto do Nex está publicado no Catálogo Online.
 // Pode ser configurado em sync_config: nex_online_field e nex_online_value.
@@ -117,11 +132,11 @@ function estaNoCatalogoOnline(o: any, cfg: Record<string, string>): boolean {
 
 // Lista completa do Nex, com verificação de integridade em duas dimensões:
 //  - integra=false: erro detectado (página repetida, erro HTTP, resposta sem lista, itens fora do formato,
-//    teto de 20 páginas com a última cheia). Nada é gravado neste ciclo.
+//    teto de 20 páginas com a última não vazia). Nada é gravado neste ciclo.
 //  - completa=false: o fim da lista NÃO foi comprovado. O NEX não informa total e a regra de paginação não está
 //    documentada no projeto, então uma página vazia ou curta pode ser fim legítimo OU corte. Com completa=false
 //    os ZERAMENTOS automáticos ficam suspensos; ajustes com valor informado pelo próprio NEX continuam.
-export type ListaNex = { itens: Nex[]; integra: boolean; completa: boolean; motivo: string | null; motivoIncompleta: string | null };
+export type ListaNex = { brutos: any[]; filtroInvalido: string | null; itens: Nex[]; integra: boolean; completa: boolean; motivo: string | null; motivoIncompleta: string | null };
 const MOTIVO_FIM = "o NEX não informa total de produtos e a regra de paginação não está documentada no projeto";
 const ehProduto = (o: any) => !!o && typeof o === "object" && ("ProductCode" in o || "ProductName" in o);
 function encontraArray(j: any): boolean {
@@ -143,7 +158,8 @@ function listaDePagina(j: any): { produtos: any[]; formatoOk: boolean } {
   const principal = candidatos.reduce((m, a) => (a.length > m.length ? a : m));
   return { produtos: principal, formatoOk: principal.every(ehProduto) };
 }
-async function nexTodos(cfg: Record<string, string>, stockControl: boolean): Promise<ListaNex> {
+const TAMANHO_PAGINA = 2000;
+async function nexTodos(cfg: Record<string, string>, stockControl: boolean, buscarNovos = false): Promise<ListaNex> {
   const cru: any[] = [];
   const recebidos = new Set<string>();
   let ultimaPagina = "";
@@ -152,7 +168,7 @@ async function nexTodos(cfg: Record<string, string>, stockControl: boolean): Pro
     const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
     let r: Response; try {
       r = await fetch(cfg.nex_url, { method: "POST", signal: c.signal, headers: { "Content-Type": "application/json", "shop-code": cfg.nex_shop_code, client: cfg.nex_client, token: cfg.nex_token },
-        body: JSON.stringify({ filter: { category: "", subCategory: "", search: "", lowStock: false, stockControl, sort: { ProductName: 1 }, page, perPage: 600, onlyPromo: false, sortFilter: "" } }) });
+        body: JSON.stringify({ filter: { category: "", subCategory: "", search: "", lowStock: false, stockControl, sort: { ProductName: 1 }, page, perPage: TAMANHO_PAGINA, onlyPromo: false, sortFilter: "" } }) });
     } finally { clearTimeout(t); }
     if (!r.ok) throw new Error(`Nex respondeu ${r.status} na página ${page}`);
     const json: any = await r.json();
@@ -162,17 +178,22 @@ async function nexTodos(cfg: Record<string, string>, stockControl: boolean): Pro
     if (!formatoOk) { motivo = `página ${page} com itens fora do formato esperado (sem ProductCode/ProductName)`; break; }
     const chaves = produtos.map(o => String(o.ProductCode ?? "") + "|" + String(o.ProductName ?? ""));
     const repetidos = chaves.filter(k => recebidos.has(k)).length;
-    // O Nex ignora o número da página: a página 2 volta IGUAL à 1 (visto em 19/10/2026, 600 itens). Repetição inteira da
-    // página anterior = fim da lista (a lista é a que já veio); repetição parcial continua sendo erro de integridade.
-    if (repetidos > 0 && repetidos === chaves.length && chaves.join("\n") === ultimaPagina) break;
+    // O Nex pode ignorar page. Uma repetição no limite pode esconder o restante do catálogo.
+    if (repetidos > 0 && repetidos === chaves.length && chaves.join("\n") === ultimaPagina) {
+      if (produtos.length >= TAMANHO_PAGINA) motivo = "página cheia repetida pelo Nex, catálogo possivelmente cortado";
+      break;
+    }
     if (repetidos > 0) { motivo = `página ${page} repete ${repetidos} itens já recebidos`; break; }
     ultimaPagina = chaves.join("\n");
     chaves.forEach(k => recebidos.add(k));
     cru.push(...produtos);
-    if (produtos.length < 600) break;   // fim visto, mas NÃO comprovado (ver completa=false)
-    if (page === 20) motivo = "chegou ao limite de 20 páginas com a última cheia; a lista pode estar cortada";
+    if (!produtos.length || (!buscarNovos && produtos.length < TAMANHO_PAGINA)) break;   // fim visto, mas NÃO comprovado (ver completa=false)
+    if (page === 20) motivo = "chegou ao limite de 20 páginas com a última não vazia; a lista pode estar cortada";
   }
-  CRU = cru;
+  const campo = cfg.nex_online_field?.trim();
+  const filtroInvalido = campo && cru.length && !cru.some(o => Object.hasOwn(o, campo))
+    ? `O campo "${campo}" do filtro não existe nos ${cru.length} produtos recebidos do Nex. Confira o filtro do Catálogo Online.` : null;
+  if (!motivo && filtroInvalido) motivo = filtroInvalido;
   const vistos = new Set<string>(); const res: Nex[] = [];
   for (const o of cru) {
     if (!estaNoCatalogoOnline(o, cfg)) continue;
@@ -180,7 +201,7 @@ async function nexTodos(cfg: Record<string, string>, stockControl: boolean): Pro
     const k = n.code + "|" + n.nome; if (vistos.has(k)) continue; vistos.add(k); res.push(n);
   }
   const integra = motivo === null;
-  return { itens: res, integra, completa: false, motivo, motivoIncompleta: integra ? MOTIVO_FIM : null };
+  return { brutos: cru, filtroInvalido, itens: res, integra, completa: false, motivo, motivoIncompleta: integra ? MOTIVO_FIM : null };
 }
 
 export const LIMITE_SEM_PAR = 60;   // mais que isso sem par = algo errado na lista do Nex: trava em vez de zerar
@@ -283,10 +304,10 @@ export async function handler(req: Request): Promise<Response> {
   const acao = String(body?.action || "");
   if (acao === "list-unmatched" || acao === "import-unmatched") {
     try {
-      const listaAtual = await nexTodos(cfg, false);
+      const listaAtual = await nexTodos(cfg, false, true);
       if (!listaAtual.integra) return json({ ok: false, erro: "Lista do Nex incompleta (" + listaAtual.motivo + "). Nada foi listado." }, 502);
       const nexAtual = listaAtual.itens;
-      const prodsAtual: any[] = await sbGet("products?select=id,name,ean,stock,price,promo_price,is_active,site_product_id,sku&limit=5000");
+      const prodsAtual: any[] = await produtosSite();
       const ligados = ligar(nexAtual, prodsAtual);
       const candidatos = candidatosParaImportacao(nexAtual, prodsAtual, ligados.conflitos);
       if (acao === "list-unmatched") {
@@ -331,9 +352,10 @@ export async function handler(req: Request): Promise<Response> {
   const log: any = { origem, modo, ok: true };
   try {
     if (url.searchParams.get("explorar")) {
-      const a = (await nexTodos(cfg, true)).itens, b = (await nexTodos(cfg, false)).itens;
+      const estoque = await nexTodos(cfg, true), todos = await nexTodos(cfg, false);
+      const a = estoque.itens, b = todos.itens;
       const z = (l: Nex[]) => l.filter(x => x.estoque === 0).length;
-      const amostras = CRU.slice(0, 40);
+      const amostras = todos.brutos.slice(0, 40);
       const campos = new Set<string>();
       amostras.forEach((o: any) => { if (o && typeof o === "object") Object.keys(o).forEach(k => campos.add(k)); });
       const valoresCampo = (nome: string) => {
@@ -342,10 +364,10 @@ export async function handler(req: Request): Promise<Response> {
         return [...vals].slice(0, 20);
       };
       const candidatosOnline = ["Online", "Published", "IsPublished", "ShowOnline", "InOnlineCatalog", "OnlineCatalog", "Ecommerce", "ECommerce", "Site", "LojaOnline", "CatalogoOnline", "online", "published", "showOnline", "inOnlineCatalog"];
-      const filtrados = { com_estoque: CRU.filter(o => estaNoCatalogoOnline(o, cfg)).length, sem_filtro: CRU.length };
+      const filtrados = { com_estoque: a.length, sem_filtro: b.length };
       return json({
-        com_controle_de_estoque: { total: a.length, zerados: z(a), brutos: filtrados.com_estoque },
-        sem_filtro: { total: b.length, zerados: z(b), brutos: filtrados.sem_filtro },
+        com_controle_de_estoque: { total: a.length, zerados: z(a), brutos: estoque.brutos.length },
+        sem_filtro: { total: b.length, zerados: z(b), brutos: todos.brutos.length },
         filtrados_catalogo_online: filtrados,
         config_online: { field: cfg.nex_online_field || null, value: cfg.nex_online_value || null },
         so_no_sem_filtro: b.filter(x => !a.some(y => y.code === x.code)).slice(0, 15).map(x => `${x.code} ${x.nome} (est ${x.estoque})`),
@@ -353,21 +375,21 @@ export async function handler(req: Request): Promise<Response> {
         campos_encontrados: [...campos].sort(),
         amostras_brutas: amostras,
         candidatos_online: Object.fromEntries(candidatosOnline.map(k => [k, valoresCampo(k)])),
-        dica: "Procure um campo booleano/string que indique se o produto está publicado no Catálogo Online. Pode ser Online, Published, ShowOnline, etc. Depois configure sync_config.nex_online_field (e opcionalmente nex_online_value)."
+        dica: todos.filtroInvalido || estoque.filtroInvalido || "Procure um campo booleano/string que indique se o produto está publicado no Catálogo Online. Pode ser Online, Published, ShowOnline, etc. Depois configure sync_config.nex_online_field (e opcionalmente nex_online_value)."
       });
     }
     const listaNex = await nexTodos(cfg, lista === "estoque");
     const nex = listaNex.itens;
     // F3: manuais adm-* saem ANTES da ligação. Assim não casam por EAN nem por nome e não entram em "sem par".
-    const prods: Prod[] = (await sbGet("products?select=id,site_product_id,sku,name,ean,stock,price,promo_price,is_active&limit=5000"))
+    const prods: Prod[] = (await produtosSite())
       .filter((p: Prod) => !String(p.site_product_id ?? "").startsWith("adm-"));
     const { pares, conflitos, semParNex, semParSite } = ligar(nex, prods);
     const ultimo = (await sbGet("nex_sync_log?select=nex_total&ok=eq.true&modo=eq.real&order=id.desc&limit=1"))[0]?.nex_total ?? 0;
     const avisos: string[] = [];
     // integridade: lista não comprovadamente completa => nenhuma gravação neste ciclo (a checagem de "avisos" bloqueia o modo real)
     if (!listaNex.integra) avisos.push(`lista do Nex não comprovadamente completa (${listaNex.motivo})`);
-    if (nex.length < 50) avisos.push(`Nex devolveu só ${nex.length} produtos`);
-    if (ultimo && nex.length < ultimo * 0.5) avisos.push(`Nex devolveu ${nex.length} (na última vez eram ${ultimo})`);
+    if (!listaNex.filtroInvalido && nex.length < 50) avisos.push(`Nex devolveu só ${nex.length} produtos`);
+    if (!listaNex.filtroInvalido && ultimo && nex.length < ultimo * 0.5) avisos.push(`Nex devolveu ${nex.length} (na última vez eram ${ultimo})`);
     if (pares.length < 100) avisos.push(`só ${pares.length} produtos foram ligados`);
     // REGRA: o site nunca mostra mais estoque que o Nex (o Nex é a fonte da verdade; tudo é AJUSTE, nunca entrada/saída).
     const suspeitos: any[] = [], aplicar: any[] = [];
